@@ -29,6 +29,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/devices', [PageController::class, 'devices'])->name('devices.index');
     Route::get('/monitoring/realtime', [PageController::class, 'monitoringRealtime'])->name('monitoring.realtime');
     Route::get('/monitoring/history', [PageController::class, 'monitoringHistory'])->name('monitoring.history');
+    Route::get('/monitoring/map', [PageController::class, 'monitoringMap'])->name('monitoring.map');
     Route::get('/hardware', [PageController::class, 'hardware'])->name('hardware.index');
     Route::get('/software', [PageController::class, 'software'])->name('software.index');
     Route::get('/alerts', [PageController::class, 'alerts'])->name('alerts.index');

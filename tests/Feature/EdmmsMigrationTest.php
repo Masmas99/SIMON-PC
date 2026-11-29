@@ -32,6 +32,7 @@ class EdmmsMigrationTest extends TestCase
             '/devices',
             '/monitoring/realtime',
             '/monitoring/history',
+            '/monitoring/map',
             '/hardware',
             '/software',
             '/commands',
@@ -54,6 +55,11 @@ class EdmmsMigrationTest extends TestCase
 
         $this->actingAs($admin)
             ->getJson('/ajax/dashboard?action=stats')
+            ->assertOk()
+            ->assertJson(['success' => true]);
+
+        $this->actingAs($admin)
+            ->getJson('/ajax/monitoring?action=map')
             ->assertOk()
             ->assertJson(['success' => true]);
 

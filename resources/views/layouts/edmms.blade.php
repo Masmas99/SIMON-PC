@@ -77,6 +77,8 @@
                                         class="{{ $activeSubmenu === 'realtime' ? 'active' : '' }}">Realtime</a></li>
                                 <li><a href="{{ route('monitoring.history') }}"
                                         class="{{ $activeSubmenu === 'history' ? 'active' : '' }}">History</a></li>
+                                <li><a href="{{ route('monitoring.map') }}"
+                                        class="{{ $activeSubmenu === 'map' ? 'active' : '' }}">Lokasi (Map)</a></li>
                             </ul>
                         </div>
                     </li>

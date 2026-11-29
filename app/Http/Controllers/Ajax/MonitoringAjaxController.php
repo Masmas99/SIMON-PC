@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Ajax;
 
 use App\Http\Controllers\Controller;
+use App\Models\Device;
+use App\Services\GeoLocationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -18,6 +20,7 @@ class MonitoringAjaxController extends Controller
             'device_list' => $this->deviceList(),
             'screenshot' => $this->screenshot($request),
             'history' => $this->history($request),
+            'map' => $this->mapDevices(),
             default => response()->json(['success' => false, 'message' => 'Action tidak dikenal.', 'data' => null], 400),
         };
     }
@@ -200,6 +203,39 @@ class MonitoringAjaxController extends Controller
             ->orderByDesc('recorded_at')
             ->limit(200)
             ->get();
+
+        return response()->json(['success' => true, 'message' => 'OK', 'data' => $rows]);
+    }
+
+    private function mapDevices(): JsonResponse
+    {
+        // Auto-resolve coordinates for active devices that have a public IP but no lat/lng yet (limit 10 per request)
+        $missing = Device::where('is_active', true)
+            ->whereNull('latitude')
+            ->whereNotNull('public_ip')
+            ->where('public_ip', '!=', '')
+            ->limit(10)
+            ->get();
+
+        foreach ($missing as $device) {
+            GeoLocationService::syncDeviceLocation($device);
+        }
+
+        $rows = DB::select("
+            SELECT d.id, d.hostname, d.status, d.ip_address, d.public_ip,
+                   d.latitude, d.longitude, d.location_label, d.last_seen_at,
+                   d.os_name, e.full_name AS employee_name,
+                   latest.cpu_usage, latest.ram_usage, latest.disk_usage
+            FROM devices d
+            LEFT JOIN employees e ON e.id = d.employee_id
+            LEFT JOIN (
+                SELECT dm.device_id, dm.cpu_usage, dm.ram_usage, dm.disk_usage,
+                       ROW_NUMBER() OVER (PARTITION BY dm.device_id ORDER BY dm.recorded_at DESC) AS rn
+                FROM device_monitoring dm
+            ) latest ON latest.device_id = d.id AND latest.rn = 1
+            WHERE d.is_active = 1
+            ORDER BY d.status DESC, d.hostname ASC
+        ");
 
         return response()->json(['success' => true, 'message' => 'OK', 'data' => $rows]);
     }

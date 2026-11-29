@@ -29,6 +29,11 @@ class PageController extends Controller
         return view('pages.monitoring.history');
     }
 
+    public function monitoringMap(): View
+    {
+        return view('pages.monitoring.map');
+    }
+
     public function hardware(): View
     {
         return view('pages.hardware');

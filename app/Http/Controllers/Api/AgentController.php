@@ -12,6 +12,7 @@ use App\Models\DeviceProcess;
 use App\Models\DeviceScreenshot;
 use App\Models\DeviceSoftware;
 use App\Services\AlertService;
+use App\Services\GeoLocationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -413,6 +414,7 @@ class AgentController extends Controller
         }
 
         $device->update($updates);
+        GeoLocationService::syncDeviceLocation($device);
         AlertService::resolveAlertsByType($device->id, ['device_offline', 'agent_offline']);
     }
 
