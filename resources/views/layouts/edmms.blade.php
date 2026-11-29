@@ -193,7 +193,7 @@
                             </span>
                             <i class="bi bi-chevron-down small"></i>
                         </button>
-                        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
+                        <ul class="dropdown-menu dropdown-menu-end profile-dropdown" aria-labelledby="userDropdown">
                             <li>
                                 <a class="dropdown-item" href="{{ route('settings.index') }}">
                                     <i class="bi bi-gear me-2"></i>Pengaturan Akun
