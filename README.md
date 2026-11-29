@@ -1,59 +1,172 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
-
 <p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
+  <img src="public/img/simon-pc-logo.png" alt="SIMON-PC Logo" width="110" />
 </p>
 
-## About Laravel
+<h1 align="center">SIMON-PC</h1>
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+<p align="center">
+  <strong>Sistem Informasi Monitoring PC</strong><br />
+  Platform pemantauan &amp; manajemen perangkat komputer endpoint secara realtime berbasis Laravel &amp; Python Agent dengan antarmuka Claymorphism.
+</p>
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+<p align="center">
+  <img src="https://img.shields.io/badge/Laravel-13-FF2D20?style=for-the-badge&logo=laravel&logoColor=white" alt="Laravel 13" />
+  <img src="https://img.shields.io/badge/PHP-8.3+-777BB4?style=for-the-badge&logo=php&logoColor=white" alt="PHP 8.3+" />
+  <img src="https://img.shields.io/badge/MySQL-8.0-4479A1?style=for-the-badge&logo=mysql&logoColor=white" alt="MySQL 8" />
+  <img src="https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python 3" />
+  <img src="https://img.shields.io/badge/Bootstrap-5.3-7952B3?style=for-the-badge&logo=bootstrap&logoColor=white" alt="Bootstrap 5" />
+</p>
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+---
 
-## Learning Laravel
+## Fitur Utama
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+- **Dashboard Realtime** — Statistik perangkat (*Total, Online, Offline, Employees, Active Alert*), grafik **Tren Perangkat Online 24 Jam Terakhir**, aktivitas terbaru, serta riwayat perintah & perangkat.
+- **Monitoring Realtime & History** — Pemantauan status online/offline, CPU, RAM, Disk, jaringan, suhu, uptime, serta preview screenshot layar endpoint setiap 60 detik.
+- **Remote Commands & Modern Desktop Popup** — Kirim perintah jarak jauh (*Restart, Shutdown, Sleep, Lock, Logoff, Popup Message*) dengan tampilan popup notifikasi desktop **Claymorphism** modern.
+- **One-Line PowerShell Client Installer** — File agent dilayani langsung dari server Laravel; pada PC client cukup tempel 1 baris perintah `irm ... | iex` di PowerShell tanpa copy file manual.
+- **Hardware & Software Inventory** — Inventaris spesifikasi hardware dan daftar software terinstal per perangkat lengkap dengan dropdown pencarian (*searchable select*).
+- **Alert Engine & Auto-Prune Mingguan** — Deteksi otomatis perangkat offline & lonjakan resource, serta pembersihan otomatis file screenshot setiap **hari Minggu pukul 00:00 WIB (`Asia/Jakarta`)** agar penyimpanan server tetap hemat.
+- **Manajemen Master Data & RBAC** — Manajemen Devices (hostname custom), Employees, Divisions, Users (`Super Admin`, `Admin`, `Viewer`), Reports, dan Settings (registrasi publik dinonaktifkan).
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+---
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+## Arsitektur Singkat
 
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+```text
+Browser Administrator (Claymorphism Dashboard)
+        │
+        │ HTTPS (Blade + AJAX + CSRF)
+        ▼
+Laravel 13 Server ──── MySQL 8 (ruls / simon_pc)
+        ▲
+        │ REST API JSON (/api/agent/*, X-API-KEY + UUID + Token)
+        │
+Python Agent (Windows / Linux Endpoint)
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+---
 
-## Contributing
+## Persyaratan Sistem
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+### Server
+- PHP **8.3+** (`pdo_mysql`, `mbstring`, `xml`, `fileinfo`, `gd`, `curl`)
+- Composer **2.x** & Node.js **18+**
+- MySQL **8.0+** / MariaDB kompatibel
+- Nginx / Apache dengan document root mengarah ke folder **`public/`**
 
-## Code of Conduct
+### PC Client (Endpoint)
+- Windows 10 / 11 (atau Linux)
+- Python **3.10+** (`python` / `py` tersedia di PATH)
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+---
 
-## Security Vulnerabilities
+## Instalasi Server (Ubuntu VPS / Lokal)
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+### 1. Clone Repository & Install Dependensi
+```bash
+git clone https://github.com/Masmas99/SIMON-PC.git
+cd SIMON-PC
+composer install --no-dev --optimize-autoloader
+npm install && npm run build
+```
 
-## License
+### 2. Konfigurasi Environment
+```bash
+cp .env.example .env
+php artisan key:generate
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
-"# SIMON-PC" 
+Sesuaikan konfigurasi utama di `.env`:
+```env
+APP_NAME="SIMON-PC"
+APP_ENV=production
+APP_DEBUG=false
+APP_URL=https://domain-anda.com
+APP_TIMEZONE=Asia/Jakarta
+
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=simon_pc
+DB_USERNAME=root
+DB_PASSWORD=password_mysql_anda
+
+EDMMS_APP_NAME="Sistem Informasi Monitoring PC"
+EDMMS_SHORT_NAME="SIMON-PC"
+EDMMS_AGENT_MASTER_KEY=ganti-dengan-random-secret-key
+```
+
+### 3. Migrasi Database & Seeder Awal
+```bash
+php artisan migrate --seed --force
+```
+Seeder awal membuat 3 role (`super_admin`, `admin`, `viewer`) dan akun administrator default. Segera ubah password melalui menu **Settings** setelah login pertama.
+
+### 4. Permission Folder (Linux VPS)
+```bash
+mkdir -p public/assets/uploads/screenshots
+sudo chown -R www-data:www-data storage bootstrap/cache public/assets/uploads/screenshots
+sudo chmod -R 775 storage bootstrap/cache public/assets/uploads/screenshots
+```
+
+### 5. Aktifkan Laravel Scheduler (Cron)
+Menjalankan pengecekan perangkat offline (`devices:check-offline` tiap menit) dan pembersihan screenshot otomatis (`screenshots:prune` setiap Minggu 00:00 WIB):
+
+```bash
+sudo crontab -u www-data -e
+```
+Tambahkan baris berikut:
+```cron
+* * * * * cd /var/www/SIMON-PC && /usr/bin/php artisan schedule:run >> /dev/null 2>&1
+```
+
+---
+
+## Menghubungkan PC Client
+
+1. Buka menu **Devices** → klik **Tambah Device**, masukkan **Hostname** (misal `LAB-RPL-01`) dan **Server / Agent URL** (misal `https://domain-anda.com`).
+2. Salin **Perintah Koneksi** yang muncul, lalu tempel di PowerShell PC client:
+   ```powershell
+   irm "https://domain-anda.com/agent/run.ps1?uuid=<AGENT_UUID>&token=<API_TOKEN>" | iex
+   ```
+3. Script akan otomatis mengunduh `agent.py`, `popup_message.py`, & `requirements.txt` langsung dari server Anda, menginstall dependensi Python yang diperlukan, lalu menjalankan agent.
+
+---
+
+## RESTful Agent API
+
+Semua request agent wajib menyertakan header `X-API-KEY: <EDMMS_AGENT_MASTER_KEY>` dan body JSON.
+
+| Method | Endpoint | Deskripsi |
+| :--- | :--- | :--- |
+| `POST` | `/api/agent/register` | Registrasi & pembaruan identitas device |
+| `POST` | `/api/agent/heartbeat` | Heartbeat status online perangkat |
+| `POST` | `/api/agent/status` | Kirim metrik CPU, RAM, Disk, jaringan, suhu, uptime |
+| `POST` | `/api/agent/hardware` | Kirim snapshot spesifikasi hardware |
+| `POST` | `/api/agent/software` | Kirim daftar software terinstal |
+| `POST` | `/api/agent/processes` | Kirim daftar proses berjalan |
+| `POST` | `/api/agent/screenshot` | Upload screenshot layar (Base64 JPEG) |
+| `POST` | `/api/agent/commands/pending` | Ambil perintah remote yang menunggu eksekusi |
+| `POST` | `/api/agent/commands/result` | Laporkan hasil eksekusi perintah remote |
+
+---
+
+## Artisan Commands
+
+```bash
+# Cek perangkat yang melewati batas waktu heartbeat dan tandai offline
+php artisan devices:check-offline
+
+# Simulasi pembersihan screenshot tanpa menghapus file
+php artisan screenshots:prune --dry-run
+
+# Hapus seluruh screenshot dan reset tabel device_screenshots
+php artisan screenshots:prune
+```
+
+---
+
+<p align="center">
+  Dibuat untuk kebutuhan pemantauan &amp; pengelolaan komputer endpoint secara terpusat — <strong>SIMON-PC</strong>.
+</p>
