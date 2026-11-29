@@ -31,7 +31,7 @@
             return;
         }
         const now = new Date();
-        deviceLastUpdatedLabel.textContent = `Terakhir diperbarui: ${now.toLocaleTimeString()}`;
+        deviceLastUpdatedLabel.innerHTML = `<i class="bi bi-clock-history"></i> Terakhir diperbarui: ${now.toLocaleTimeString()}`;
     }
 
     function startAutoRefresh() {
@@ -109,9 +109,11 @@
                 <td>${escapeHtml(device.last_seen_at || '-')}</td>
                 <td>${escapeHtml(device.employee_name || '-')}</td>
                 <td>
-                    <button type="button" class="btn btn-sm btn-outline-info btn-detail" data-id="${escapeHtml(device.id)}">Detail</button>
-                    <button type="button" class="btn btn-sm btn-outline-primary btn-edit" data-id="${escapeHtml(device.id)}">Edit</button>
-                    <button type="button" class="btn btn-sm btn-outline-danger btn-delete" data-id="${escapeHtml(device.id)}">Delete</button>
+                    <div class="device-action-group">
+                        <button type="button" class="btn-clay-action btn-detail" data-id="${escapeHtml(device.id)}" title="Detail"><i class="bi bi-eye"></i> Detail</button>
+                        <button type="button" class="btn-clay-action btn-edit" data-id="${escapeHtml(device.id)}" title="Edit"><i class="bi bi-pencil"></i> Edit</button>
+                        <button type="button" class="btn-clay-action btn-delete" data-id="${escapeHtml(device.id)}" title="Hapus"><i class="bi bi-trash"></i></button>
+                    </div>
                 </td>
             </tr>
         `).join('');
@@ -228,7 +230,7 @@
         }
         deviceModalTitle.textContent = title;
         setFormMode(isEdit);
-        const modal = new bootstrap.Modal(deviceFormModal);
+        const modal = bootstrap.Modal.getOrCreateInstance(deviceFormModal);
         modal.show();
     }
 
@@ -526,6 +528,16 @@
             addDeviceButton.addEventListener('click', () => {
                 resetForm();
                 openModal('Tambah Device', false);
+            });
+        }
+
+        if (deviceFormModal) {
+            deviceFormModal.addEventListener('hidden.bs.modal', () => {
+                if (!document.querySelector('.modal.show')) {
+                    document.querySelectorAll('.modal-backdrop').forEach((backdrop) => backdrop.remove());
+                    document.body.classList.remove('modal-open');
+                    document.body.style.paddingRight = '';
+                }
             });
         }
 

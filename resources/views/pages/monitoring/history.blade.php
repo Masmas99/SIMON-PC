@@ -2,38 +2,47 @@
     'pageTitle' => 'Monitoring History',
     'activeMenu' => 'monitoring',
     'activeSubmenu' => 'history',
-    'extraStyles' => ['css/monitoring.css'],
+    'extraStyles' => ['css/monitoring.css', 'css/devices.css'],
     'extraScripts' => ['assets/js/monitoring.js'],
 ])
 
 @section('content')
 <div class="row g-3 mb-3">
     <div class="col-lg-12">
-        <div class="card h-100">
-            <div class="card-header">
-                <i class="bi bi-clock-history"></i> Monitoring History Device
+        <div class="card devices-clay-card h-100">
+            <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+                <div class="devices-clay-title">
+                    <span class="devices-clay-title-icon">
+                        <i class="bi bi-clock-history"></i>
+                    </span>
+                    <span>Monitoring History Device</span>
+                </div>
             </div>
             <div class="card-body">
-                <form class="row g-3 align-items-end mb-3" id="historyFilterForm">
-                    <div class="col-sm-4">
-                        <label for="historyDeviceId" class="form-label">Pilih Device</label>
-                        <select id="historyDeviceId" class="form-select"></select>
-                    </div>
-                    <div class="col-sm-3">
-                        <label for="historyFrom" class="form-label">Dari</label>
-                        <input id="historyFrom" type="datetime-local" class="form-control">
-                    </div>
-                    <div class="col-sm-3">
-                        <label for="historyTo" class="form-label">Sampai</label>
-                        <input id="historyTo" type="datetime-local" class="form-control">
-                    </div>
-                    <div class="col-sm-2 text-end">
-                        <button type="button" id="refreshHistoryBtn" class="btn btn-primary w-100">Refresh</button>
+                <form class="devices-filter-panel" id="historyFilterForm">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-4">
+                            <label for="historyDeviceId" class="form-label">Pilih Device</label>
+                            <select id="historyDeviceId" class="form-select"></select>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="historyFrom" class="form-label">Dari</label>
+                            <input id="historyFrom" type="datetime-local" class="form-control">
+                        </div>
+                        <div class="col-md-3">
+                            <label for="historyTo" class="form-label">Sampai</label>
+                            <input id="historyTo" type="datetime-local" class="form-control">
+                        </div>
+                        <div class="col-md-2">
+                            <button type="button" id="refreshHistoryBtn" class="btn btn-clay-primary w-100 justify-content-center">
+                                <i class="bi bi-arrow-clockwise"></i> Refresh
+                            </button>
+                        </div>
                     </div>
                 </form>
 
-                <div class="table-responsive">
-                    <table class="table table-hover table-bordered" id="historyTable">
+                <div class="table-responsive devices-table-shell">
+                    <table class="table align-middle clay-history-table" id="historyTable">
                         <thead>
                             <tr>
                                 <th>Waktu</th>

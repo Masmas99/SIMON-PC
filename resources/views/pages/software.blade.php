@@ -1,25 +1,34 @@
 @extends('layouts.edmms', [
     'pageTitle' => 'Software Inventory',
     'activeMenu' => 'software',
-    'extraStyles' => ['css/pages.css'],
+    'extraStyles' => ['css/devices.css'],
     'extraScripts' => ['assets/js/software.js'],
 ])
 
 @section('content')
 <div class="row g-3 mb-3">
     <div class="col-lg-12">
-        <div class="card">
-            <div class="card-header"><i class="bi bi-box-seam"></i> Software Inventory</div>
+        <div class="card devices-clay-card">
+            <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+                <div class="devices-clay-title">
+                    <span class="devices-clay-title-icon">
+                        <i class="bi bi-box-seam"></i>
+                    </span>
+                    <span>Software Inventory</span>
+                </div>
+            </div>
             <div class="card-body">
-                <div class="row g-3 mb-3">
-                    <div class="col-sm-4">
-                        <label for="softwareDeviceId" class="form-label">Pilih Device</label>
-                        <select id="softwareDeviceId" class="form-select"></select>
+                <div class="devices-filter-panel">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-5 col-lg-4">
+                            <label for="softwareDeviceId" class="form-label">Pilih Device</label>
+                            <select id="softwareDeviceId" class="form-select"></select>
+                        </div>
                     </div>
                 </div>
 
-                <div class="table-responsive">
-                    <table class="table table-striped" id="softwareTable">
+                <div class="table-responsive devices-table-shell">
+                    <table class="table align-middle clay-table" id="softwareTable">
                         <thead>
                             <tr>
                                 <th>Nama</th>

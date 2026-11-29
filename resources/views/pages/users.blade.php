@@ -1,24 +1,28 @@
 @extends('layouts.edmms', [
     'pageTitle' => 'User Management',
     'activeMenu' => 'users',
-    'extraStyles' => ['css/pages.css'],
+    'extraStyles' => ['css/devices.css'],
     'extraScripts' => ['assets/js/master.js'],
 ])
 
 @section('content')
 <div class="row g-3 mb-3">
     <div class="col-lg-12">
-        <div class="card page-card">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <div><i class="bi bi-person-badge"></i> User Management</div>
-                <button type="button" class="btn btn-sm btn-light" data-open-user="1" data-bs-toggle="modal"
-                    data-bs-target="#userModal">
+        <div class="card devices-clay-card">
+            <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <div class="devices-clay-title">
+                    <span class="devices-clay-title-icon">
+                        <i class="bi bi-person-gear"></i>
+                    </span>
+                    <span>User Management</span>
+                </div>
+                <button type="button" class="btn btn-clay-primary" data-open-user="1">
                     <i class="bi bi-plus-circle"></i> Tambah User
                 </button>
             </div>
             <div class="card-body">
-                <div class="table-responsive">
-                    <table class="table table-striped align-middle">
+                <div class="table-responsive devices-table-shell">
+                    <table class="table align-middle clay-table">
                         <thead>
                             <tr>
                                 <th>Nama</th>
@@ -38,10 +42,12 @@
                                     <td>{{ $userItem->role_name ?? '-' }}</td>
                                     <td>{{ $userItem->last_login_at ? \Carbon\Carbon::parse($userItem->last_login_at)->format('d M Y H:i') : '-' }}</td>
                                     <td>
-                                        <button type="button" class="btn btn-sm btn-outline-primary" data-action="edit"
-                                            data-item='@json($userItem)'>Edit</button>
-                                        <button type="button" class="btn btn-sm btn-outline-danger" data-action="delete"
-                                            data-id="{{ $userItem->id }}">Delete</button>
+                                        <div class="device-action-group">
+                                            <button type="button" class="btn-clay-action btn-edit" data-action="edit"
+                                                data-item='@json($userItem)'><i class="bi bi-pencil"></i> Edit</button>
+                                            <button type="button" class="btn-clay-action btn-delete" data-action="delete"
+                                                data-id="{{ $userItem->id }}"><i class="bi bi-trash"></i></button>
+                                        </div>
                                     </td>
                                 </tr>
                             @empty
@@ -57,7 +63,7 @@
     </div>
 </div>
 
-<div class="modal fade" id="userModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade clay-modal" id="userModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
             <form id="userForm">
@@ -101,8 +107,8 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
-                    <button type="submit" class="btn btn-primary">Simpan</button>
+                    <button type="button" class="btn btn-clay-soft" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-clay-primary">Simpan</button>
                 </div>
             </form>
         </div>

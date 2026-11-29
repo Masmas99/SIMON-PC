@@ -150,8 +150,10 @@
             <tr>
                 ${config.columns.map((column) => `<td>${escapeHtml(item[column.key] ?? '')}</td>`).join('')}
                 <td>
-                    <button type="button" class="btn btn-sm btn-outline-primary" data-item='${JSON.stringify(item)}' data-action="edit">Edit</button>
-                    <button type="button" class="btn btn-sm btn-outline-danger" data-id="${escapeHtml(item.id)}" data-action="delete">Delete</button>
+                    <div class="device-action-group">
+                        <button type="button" class="btn-clay-action btn-edit" data-item="${escapeHtml(JSON.stringify(item))}" data-action="edit"><i class="bi bi-pencil"></i> Edit</button>
+                        <button type="button" class="btn-clay-action btn-delete" data-id="${escapeHtml(item.id)}" data-action="delete" title="Hapus"><i class="bi bi-trash"></i></button>
+                    </div>
                 </td>
             </tr>
         `).join('');

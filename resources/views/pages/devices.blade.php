@@ -1,50 +1,62 @@
 @extends('layouts.edmms', [
     'pageTitle' => 'Devices',
     'activeMenu' => 'devices',
-    'extraStyles' => ['css/pages.css'],
+    'extraStyles' => ['css/devices.css'],
     'extraScripts' => ['assets/js/devices.js'],
 ])
 
 @section('content')
+<!-- ================= DEVICES TABLE CARD ================= -->
 <div class="row g-3 mb-3">
     <div class="col-lg-12">
-        <div class="card">
-            <div class="card-header d-flex align-items-center justify-content-between">
-                <div><i class="bi bi-pc-display-horizontal"></i> Devices</div>
-                <button id="addDeviceButton" type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal"
-                    data-bs-target="#deviceFormModal">
+        <div class="card devices-clay-card">
+            <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+                <div class="devices-clay-title">
+                    <span class="devices-clay-title-icon">
+                        <i class="bi bi-pc-display-horizontal"></i>
+                    </span>
+                    <span>Daftar Perangkat</span>
+                </div>
+                <button id="addDeviceButton" type="button" class="btn btn-clay-primary">
                     <i class="bi bi-plus-circle"></i> Tambah Device
                 </button>
             </div>
             <div class="card-body">
-                <div class="row g-3 mb-3">
-                    <div class="col-md-5">
-                        <label for="deviceSearchInput" class="form-label">Cari Device</label>
-                        <input id="deviceSearchInput" type="search" class="form-control"
-                            placeholder="Hostname, IP, Agent Version, Employee">
-                    </div>
-                    <div class="col-md-3">
-                        <label for="deviceStatusFilter" class="form-label">Filter Status</label>
-                        <select id="deviceStatusFilter" class="form-select">
-                            <option value="">Semua Status</option>
-                            <option value="online">Online</option>
-                            <option value="offline">Offline</option>
-                        </select>
-                    </div>
-                    <div class="col-md-4">
-                        <label for="deviceEmployeeFilter" class="form-label">Filter Employee</label>
-                        <select id="deviceEmployeeFilter" class="form-select">
-                            <option value="">Semua Employee</option>
-                        </select>
+                <div class="devices-filter-panel">
+                    <div class="row g-3">
+                        <div class="col-md-5">
+                            <label for="deviceSearchInput" class="form-label">Cari Device</label>
+                            <input id="deviceSearchInput" type="search" class="form-control"
+                                placeholder="Hostname, IP, Agent Version, Employee">
+                        </div>
+                        <div class="col-md-3">
+                            <label for="deviceStatusFilter" class="form-label">Filter Status</label>
+                            <select id="deviceStatusFilter" class="form-select">
+                                <option value="">Semua Status</option>
+                                <option value="online">Online</option>
+                                <option value="offline">Offline</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="deviceEmployeeFilter" class="form-label">Filter Employee</label>
+                            <select id="deviceEmployeeFilter" class="form-select">
+                                <option value="">Semua Employee</option>
+                            </select>
+                        </div>
                     </div>
                 </div>
 
-                <div class="d-flex align-items-center justify-content-between mb-2">
-                    <div id="deviceLastUpdatedLabel" class="text-muted">Terakhir diperbarui: -</div>
-                    <button id="deviceRefreshButton" type="button" class="btn btn-sm btn-outline-secondary">Segarkan</button>
+                <div class="devices-meta-bar">
+                    <div id="deviceLastUpdatedLabel" class="devices-updated-pill">
+                        <i class="bi bi-clock-history"></i> Terakhir diperbarui: -
+                    </div>
+                    <button id="deviceRefreshButton" type="button" class="btn btn-clay-soft">
+                        <i class="bi bi-arrow-clockwise"></i> Segarkan
+                    </button>
                 </div>
-                <div class="table-responsive">
-                    <table class="table table-striped" id="devicesTable">
+
+                <div class="table-responsive devices-table-shell">
+                    <table class="table align-middle" id="devicesTable">
                         <thead>
                             <tr>
                                 <th>Hostname</th>
@@ -64,7 +76,8 @@
     </div>
 </div>
 
-<div class="modal fade" id="deviceFormModal" tabindex="-1" aria-hidden="true">
+<!-- Device Form Modal -->
+<div class="modal fade clay-modal" id="deviceFormModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-scrollable">
         <div class="modal-content">
             <form id="deviceForm">
@@ -137,15 +150,16 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
-                    <button type="submit" id="deviceFormSubmit" class="btn btn-primary">Simpan</button>
+                    <button type="button" class="btn btn-clay-soft" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" id="deviceFormSubmit" class="btn btn-clay-primary">Simpan</button>
                 </div>
             </form>
         </div>
     </div>
 </div>
 
-<div class="modal fade" id="deviceDetailModal" tabindex="-1" aria-hidden="true">
+<!-- Device Detail Modal -->
+<div class="modal fade clay-modal" id="deviceDetailModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header">
@@ -156,7 +170,7 @@
                 <div id="deviceDetailContent" class="row gy-3"></div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
+                <button type="button" class="btn btn-clay-soft" data-bs-dismiss="modal">Tutup</button>
             </div>
         </div>
     </div>

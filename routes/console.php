@@ -8,4 +8,10 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-Schedule::command('devices:check-offline')->everyMinute();
+Schedule::command('devices:check-offline')
+    ->everyMinute()
+    ->timezone('Asia/Jakarta');
+
+Schedule::command('screenshots:prune')
+    ->weeklyOn(0, '00:00')
+    ->timezone('Asia/Jakarta');

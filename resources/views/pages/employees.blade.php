@@ -1,24 +1,28 @@
 @extends('layouts.edmms', [
     'pageTitle' => 'Employees',
     'activeMenu' => 'employees',
-    'extraStyles' => ['css/pages.css'],
+    'extraStyles' => ['css/devices.css'],
     'extraScripts' => ['assets/js/master.js'],
 ])
 
 @section('content')
 <div class="row g-3 mb-3">
     <div class="col-lg-12">
-        <div class="card page-card">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <div><i class="bi bi-people"></i> Employees</div>
-                <button type="button" class="btn btn-sm btn-light" data-open-employee="1" data-bs-toggle="modal"
-                    data-bs-target="#employeeModal">
+        <div class="card devices-clay-card">
+            <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <div class="devices-clay-title">
+                    <span class="devices-clay-title-icon">
+                        <i class="bi bi-people"></i>
+                    </span>
+                    <span>Employees</span>
+                </div>
+                <button type="button" class="btn btn-clay-primary" data-open-employee="1">
                     <i class="bi bi-plus-circle"></i> Tambah Karyawan
                 </button>
             </div>
             <div class="card-body">
-                <div class="table-responsive">
-                    <table class="table table-striped align-middle">
+                <div class="table-responsive devices-table-shell">
+                    <table class="table align-middle clay-table">
                         <thead>
                             <tr>
                                 <th>Kode</th>
@@ -40,10 +44,12 @@
                                     <td>{{ $employee->email ?? '-' }}</td>
                                     <td>{{ $employee->phone ?? '-' }}</td>
                                     <td>
-                                        <button type="button" class="btn btn-sm btn-outline-primary" data-action="edit"
-                                            data-item='@json($employee)'>Edit</button>
-                                        <button type="button" class="btn btn-sm btn-outline-danger" data-action="delete"
-                                            data-id="{{ $employee->id }}">Delete</button>
+                                        <div class="device-action-group">
+                                            <button type="button" class="btn-clay-action btn-edit" data-action="edit"
+                                                data-item='@json($employee)'><i class="bi bi-pencil"></i> Edit</button>
+                                            <button type="button" class="btn-clay-action btn-delete" data-action="delete"
+                                                data-id="{{ $employee->id }}"><i class="bi bi-trash"></i></button>
+                                        </div>
                                     </td>
                                 </tr>
                             @empty
@@ -59,7 +65,7 @@
     </div>
 </div>
 
-<div class="modal fade" id="employeeModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade clay-modal" id="employeeModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg">
         <div class="modal-content">
             <form id="employeeForm">
@@ -110,8 +116,8 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
-                    <button type="submit" class="btn btn-primary">Simpan</button>
+                    <button type="button" class="btn btn-clay-soft" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-clay-primary">Simpan</button>
                 </div>
             </form>
         </div>

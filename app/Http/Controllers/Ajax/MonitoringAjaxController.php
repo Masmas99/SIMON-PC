@@ -76,7 +76,7 @@ class MonitoringAjaxController extends Controller
             ) latest_screenshot ON latest_screenshot.device_id = d.id AND latest_screenshot.rn = 1
             WHERE d.is_active = 1
             ORDER BY d.status DESC, latest.recorded_at DESC
-            LIMIT 50
+            LIMIT 200
         ");
 
         return response()->json(['success' => true, 'message' => 'OK', 'data' => $rows]);

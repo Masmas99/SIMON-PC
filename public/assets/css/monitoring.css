@@ -81,8 +81,7 @@
     -webkit-overflow-scrolling: touch;
 }
 
-#monitoringTable,
-#historyTable {
+#monitoringTable {
     width: 100%;
     border-collapse: separate;
     border-spacing: 0;
@@ -91,8 +90,7 @@
     margin: 0;
 }
 
-#monitoringTable thead th,
-#historyTable thead th {
+#monitoringTable thead th {
     background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
     color: #ffffff;
     border: none;
@@ -104,8 +102,7 @@
     white-space: nowrap;
 }
 
-#monitoringTable tbody td,
-#historyTable tbody td {
+#monitoringTable tbody td {
     vertical-align: middle;
     border-top: 1px solid #eef2f7;
     border-bottom: none;
@@ -114,6 +111,69 @@
     font-weight: 600;
     transition: background 0.2s ease;
     white-space: nowrap;
+}
+
+#historyTable.clay-history-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0 0.5rem;
+    border: none !important;
+    margin: 0.25rem 0;
+}
+
+#historyTable.clay-history-table thead th {
+    background: var(--clay-bg, #eef2f7);
+    color: var(--clay-text-muted, #718096);
+    border: none;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-size: 0.74rem;
+    font-weight: 800;
+    padding: 0.85rem 1rem;
+    white-space: nowrap;
+}
+
+#historyTable.clay-history-table thead th:first-child {
+    border-radius: 14px 0 0 14px;
+}
+
+#historyTable.clay-history-table thead th:last-child {
+    border-radius: 0 14px 14px 0;
+}
+
+#historyTable.clay-history-table tbody tr {
+    background: #f8fafc;
+    box-shadow:
+        4px 4px 10px rgba(166, 180, 200, 0.18),
+        -4px -4px 10px #ffffff;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+#historyTable.clay-history-table tbody tr:hover {
+    background: #ffffff;
+    transform: translateY(-2px);
+    box-shadow:
+        8px 8px 16px rgba(166, 180, 200, 0.28),
+        -6px -6px 14px #ffffff;
+}
+
+#historyTable.clay-history-table tbody td {
+    border: none;
+    padding: 0.9rem 1rem;
+    vertical-align: middle;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--clay-text-main, #2d3748);
+    background: transparent !important;
+    white-space: nowrap;
+}
+
+#historyTable.clay-history-table tbody td:first-child {
+    border-radius: 16px 0 0 16px;
+}
+
+#historyTable.clay-history-table tbody td:last-child {
+    border-radius: 0 16px 16px 0;
 }
 
 #monitoringTable tbody tr:hover,
