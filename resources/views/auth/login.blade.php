@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login - {{ config('edmms.app_name') }}</title>
-    <link rel="icon" type="image/svg+xml" href="{{ asset('img/simon-pc-logo.svg') }}">
+    <link rel="icon" type="image/png" href="{{ asset('img/simon-pc-logo.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -62,8 +62,8 @@
         <div class="login-form-side">
             <div>
                 <a href="{{ url('/') }}" class="brand-logo">
-                    <img src="{{ asset('img/simon-pc-logo.svg') }}" alt="{{ config('edmms.short_name') }}"
-                        style="width: 40px; height: 40px;">
+                    <img src="{{ asset('img/simon-pc-logo.png') }}" alt="{{ config('edmms.short_name') }}"
+                        style="width: 42px; height: 42px; object-fit: contain;">
                     <span>{{ config('edmms.short_name') }}</span>
                 </a>
             </div>
