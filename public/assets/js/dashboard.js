@@ -44,30 +44,30 @@
         const ctx = cpuCtx.getContext('2d');
         const trendRows = Array.isArray(rows) ? rows : [];
         const labels = trendRows.map(function (row) { return row.hour_label || '-'; });
-        const cpuData = trendRows.map(function (row) {
-            const value = Number(row.avg_cpu);
-            return Number.isFinite(value) ? value : null;
+        const onlineData = trendRows.map(function (row) {
+            const value = Number(row.online_devices);
+            return Number.isFinite(value) ? value : 0;
         });
-        const ramData = trendRows.map(function (row) {
-            const value = Number(row.avg_ram);
-            return Number.isFinite(value) ? value : null;
+        const offlineData = trendRows.map(function (row) {
+            const value = Number(row.offline_devices);
+            return Number.isFinite(value) ? value : 0;
         });
 
-        // Gradient Biru Presisi (CPU)
-        const gradientCpu = ctx.createLinearGradient(0, 0, 0, 300);
-        gradientCpu.addColorStop(0, 'rgba(37, 99, 235, 0.95)');   /* Blue solid top */
-        gradientCpu.addColorStop(0.7, 'rgba(59, 130, 246, 0.6)');
-        gradientCpu.addColorStop(1, 'rgba(59, 130, 246, 0.05)'); /* Fade to transparent bottom */
+        // Gradient Biru Presisi (Perangkat Online)
+        const gradientOnline = ctx.createLinearGradient(0, 0, 0, 300);
+        gradientOnline.addColorStop(0, 'rgba(37, 99, 235, 0.9)');
+        gradientOnline.addColorStop(0.7, 'rgba(59, 130, 246, 0.45)');
+        gradientOnline.addColorStop(1, 'rgba(59, 130, 246, 0.04)');
 
-        // Gradient Abu-Abu Soft (RAM) Sebagai Layer Belakang
-        const gradientRam = ctx.createLinearGradient(0, 0, 0, 300);
-        gradientRam.addColorStop(0, 'rgba(156, 163, 175, 0.7)');  /* Cool gray top */
-        gradientRam.addColorStop(1, 'rgba(229, 231, 235, 0.1)');  /* Fade bottom */
+        // Gradient Abu-Abu Soft (Perangkat Offline)
+        const gradientOffline = ctx.createLinearGradient(0, 0, 0, 300);
+        gradientOffline.addColorStop(0, 'rgba(148, 163, 184, 0.5)');
+        gradientOffline.addColorStop(1, 'rgba(226, 232, 240, 0.05)');
 
         if (cpuRamChart) {
             cpuRamChart.data.labels = labels;
-            cpuRamChart.data.datasets[0].data = cpuData;
-            cpuRamChart.data.datasets[1].data = ramData;
+            cpuRamChart.data.datasets[0].data = onlineData;
+            cpuRamChart.data.datasets[1].data = offlineData;
             cpuRamChart.update();
             return;
         }
@@ -78,34 +78,34 @@
                 labels: labels,
                 datasets: [
                     {
-                        label: 'CPU (%)',
-                        data: cpuData,
+                        label: 'Perangkat Online',
+                        data: onlineData,
                         borderColor: '#2563eb',
-                        backgroundColor: gradientCpu,
-                        borderWidth: 2,
-                        pointRadius: 0,            /* Tanpa titik */
+                        backgroundColor: gradientOnline,
+                        borderWidth: 2.5,
+                        pointRadius: 2,
                         pointHoverRadius: 6,
+                        pointBackgroundColor: '#2563eb',
                         pointHoverBackgroundColor: '#2563eb',
                         pointHoverBorderColor: '#ffffff',
                         pointHoverBorderWidth: 2,
-                        tension: 0.45,             /* Kelengkukan curve ultra-smooth */
+                        tension: 0.4,
                         fill: true,
-                        spanGaps: true
                     },
                     {
-                        label: 'RAM (%)',
-                        data: ramData,
-                        borderColor: '#9ca3af',
-                        backgroundColor: gradientRam,
+                        label: 'Perangkat Offline',
+                        data: offlineData,
+                        borderColor: '#94a3b8',
+                        backgroundColor: gradientOffline,
                         borderWidth: 2,
-                        pointRadius: 0,            /* Tanpa titik */
-                        pointHoverRadius: 6,
-                        pointHoverBackgroundColor: '#9ca3af',
+                        borderDash: [5, 5],
+                        pointRadius: 0,
+                        pointHoverRadius: 5,
+                        pointHoverBackgroundColor: '#94a3b8',
                         pointHoverBorderColor: '#ffffff',
                         pointHoverBorderWidth: 2,
-                        tension: 0.45,
+                        tension: 0.4,
                         fill: true,
-                        spanGaps: true
                     },
                 ],
             },
@@ -118,27 +118,36 @@
                 },
                 scales: {
                     x: {
-                        display: true,             /* MENAMPILKAN JAM / LABELS SUMBU X */
-                        grid: { 
-                            display: false,        /* Garis vertikal tetap disembunyikan agar bersih */
+                        display: true,
+                        grid: {
+                            display: false,
                             drawBorder: false
                         },
                         ticks: {
-                            color: '#94a3b8',      /* Warna teks jam halus (Slate 400) */
-                            font: { 
-                                size: 11, 
-                                weight: '500' 
+                            color: '#94a3b8',
+                            font: {
+                                size: 11,
+                                weight: '500'
                             },
                             maxRotation: 0,
                             autoSkip: true,
-                            maxTicksLimit: 12     /* Mencegah penumpukan teks jika data jam terlalu banyak */
+                            maxTicksLimit: 12
                         }
                     },
                     y: {
-                        display: false,           /* Sumbu Y & garis grid horisontal tetap disembunyikan */
+                        display: true,
                         beginAtZero: true,
-                        max: 100,
-                        grid: { display: false }
+                        suggestedMax: 5,
+                        grid: {
+                            color: 'rgba(226, 232, 240, 0.6)',
+                            drawBorder: false
+                        },
+                        ticks: {
+                            stepSize: 1,
+                            precision: 0,
+                            color: '#94a3b8',
+                            font: { size: 11, weight: '500' }
+                        }
                     },
                 },
                 plugins: {

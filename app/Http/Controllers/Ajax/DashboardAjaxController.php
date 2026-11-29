@@ -60,32 +60,39 @@ class DashboardAjaxController extends Controller
 
     private function trend(): JsonResponse
     {
-        $rows = DB::select("
-            WITH hours AS (
-                SELECT 0 AS h UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3
-                UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7
-                UNION ALL SELECT 8 UNION ALL SELECT 9 UNION ALL SELECT 10 UNION ALL SELECT 11
-                UNION ALL SELECT 12 UNION ALL SELECT 13 UNION ALL SELECT 14 UNION ALL SELECT 15
-                UNION ALL SELECT 16 UNION ALL SELECT 17 UNION ALL SELECT 18 UNION ALL SELECT 19
-                UNION ALL SELECT 20 UNION ALL SELECT 21 UNION ALL SELECT 22 UNION ALL SELECT 23
-            )
-            SELECT DATE_FORMAT(bucket.ts, '%H:00') AS hour_label,
-                   ROUND(AVG(dm.cpu_usage), 1) AS avg_cpu,
-                   ROUND(AVG(dm.ram_usage), 1) AS avg_ram,
-                   ROUND(AVG(dm.disk_usage), 1) AS avg_disk,
-                   ROUND(AVG(dm.internet_speed_mbps), 1) AS avg_network
-            FROM (
-                SELECT DATE_SUB(DATE_FORMAT(NOW(), '%Y-%m-%d %H:00:00'), INTERVAL h HOUR) AS ts
-                FROM hours
-            ) AS bucket
-            LEFT JOIN device_monitoring dm
-                ON dm.recorded_at >= bucket.ts
-               AND dm.recorded_at < bucket.ts + INTERVAL 1 HOUR
-            GROUP BY bucket.ts, DATE_FORMAT(bucket.ts, '%H:00')
-            ORDER BY bucket.ts ASC
-        ");
+        $totalActive = DB::table('devices')->where('is_active', 1)->count();
+        $now = now()->startOfHour();
+        $start = $now->copy()->subHours(23);
 
-        return response()->json(['success' => true, 'message' => 'OK', 'data' => $rows]);
+        $records = DB::table('device_monitoring as dm')
+            ->join('devices as d', 'd.id', '=', 'dm.device_id')
+            ->where('d.is_active', 1)
+            ->where('dm.recorded_at', '>=', $start->format('Y-m-d H:i:s'))
+            ->select('dm.device_id', 'dm.recorded_at')
+            ->get();
+
+        $hourlyDevices = [];
+        foreach ($records as $row) {
+            $hourKey = substr((string) $row->recorded_at, 0, 13); // YYYY-MM-DD HH
+            $hourlyDevices[$hourKey][$row->device_id] = true;
+        }
+
+        $result = [];
+        for ($i = 23; $i >= 0; $i--) {
+            $bucket = $now->copy()->subHours($i);
+            $hourKey = $bucket->format('Y-m-d H');
+            $online = isset($hourlyDevices[$hourKey]) ? count($hourlyDevices[$hourKey]) : 0;
+            $offline = max($totalActive - $online, 0);
+
+            $result[] = [
+                'hour_label' => $bucket->format('H:00'),
+                'online_devices' => $online,
+                'offline_devices' => $offline,
+                'total_devices' => $totalActive,
+            ];
+        }
+
+        return response()->json(['success' => true, 'message' => 'OK', 'data' => $result]);
     }
 
     private function activity(): JsonResponse

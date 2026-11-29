@@ -47,7 +47,7 @@
     <div class="col-lg-8">
         <div class="card h-100">
             <div class="card-header">
-                <i class="bi bi-graph-up"></i> Tren Resource 24 Jam Terakhir
+                <i class="bi bi-wifi"></i> Tren Perangkat Online (24 Jam Terakhir)
             </div>
             <div class="card-body chart-card-body">
                 <canvas id="trendChart"></canvas>
