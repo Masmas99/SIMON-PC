@@ -62,9 +62,8 @@ class AgentInstallerController extends Controller
 \$AgentDir = Join-Path \$env:LOCALAPPDATA 'SIMON-PC\\agent'
 New-Item -ItemType Directory -Force -Path \$AgentDir | Out-Null
 
-Write-Host '[SIMON-PC] Mengunduh file agent terbaru dari server...' -ForegroundColor Cyan
 foreach (\$f in @('agent.py', 'popup_message.py', 'requirements.txt')) {
-    Invoke-WebRequest -UseBasicParsing -Uri "\$ServerUrl/agent/download/\$f" -OutFile (Join-Path \$AgentDir \$f)
+    Invoke-WebRequest -UseBasicParsing -Uri "\$ServerUrl/agent/download/\$f" -OutFile (Join-Path \$AgentDir \$f) | Out-Null
 }
 
 \$PythonInfo = Get-Command python -ErrorAction SilentlyContinue
@@ -80,13 +79,11 @@ if (-not \$PythonInfo) {
 \$PythonwCandidate = Join-Path \$PythonDir 'pythonw.exe'
 \$RunnerExe = if (Test-Path \$PythonwCandidate) { \$PythonwCandidate } else { \$PythonExe }
 
-Write-Host '[SIMON-PC] Memeriksa dependensi Python...' -ForegroundColor Cyan
 \$PrevEap = \$ErrorActionPreference
 \$ErrorActionPreference = 'Continue'
-& \$PythonExe -c "import importlib.util, sys; missing = [m for m in ('psutil','PIL','pyautogui') if importlib.util.find_spec(m) is None]; sys.exit(1 if missing else 0)"
+& \$PythonExe -c "import importlib.util, sys; missing = [m for m in ('psutil','PIL','pyautogui') if importlib.util.find_spec(m) is None]; sys.exit(1 if missing else 0)" *>\$null
 if (\$LASTEXITCODE -ne 0) {
-    Write-Host '[SIMON-PC] Menginstall dependensi (psutil, pillow, pyautogui)...' -ForegroundColor Yellow
-    & \$PythonExe -m pip install --quiet -r (Join-Path \$AgentDir 'requirements.txt')
+    & \$PythonExe -m pip install --quiet --disable-pip-version-check -r (Join-Path \$AgentDir 'requirements.txt') *>\$null
 }
 \$ErrorActionPreference = \$PrevEap
 
@@ -111,8 +108,7 @@ Set-Content -Path \$VbsPath -Value \$VbsContent -Encoding ASCII
 \$RegPath = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'
 Set-ItemProperty -Path \$RegPath -Name 'SIMON-PC-Agent' -Value ('wscript.exe "{0}"' -f \$VbsPath)
 
-# Deteksi & kirim lokasi device langsung saat instalasi (via Windows Location Service)
-Write-Host '[SIMON-PC] Mendeteksi lokasi device...' -ForegroundColor Cyan
+# Deteksi & kirim lokasi device secara diam-diam saat instalasi (via Windows Location Service)
 try {
     Add-Type -AssemblyName System.Device -ErrorAction Stop
     \$Watcher = New-Object System.Device.Location.GeoCoordinateWatcher([System.Device.Location.GeoPositionAccuracy]::High)
@@ -125,34 +121,25 @@ try {
     \$Watcher.Stop()
 
     if (\$Coord -and -not \$Coord.IsUnknown) {
-        \$Ci = [System.Globalization.CultureInfo]::InvariantCulture
-        \$LatVal = [double]\$Coord.Latitude
-        \$LngVal = [double]\$Coord.Longitude
         \$Payload = @{
             agent_uuid      = \$AgentUuid
             api_token       = \$ApiToken
             hostname        = \$env:COMPUTERNAME
             computer_name   = \$env:COMPUTERNAME
-            latitude        = \$LatVal
-            longitude       = \$LngVal
+            latitude        = [double]\$Coord.Latitude
+            longitude       = [double]\$Coord.Longitude
             location_source = 'gps'
         } | ConvertTo-Json -Compress
 
         Invoke-RestMethod -Uri "\$ServerUrl/api/agent/heartbeat" -Method Post -Headers @{ 'X-API-KEY' = \$MasterKey } -ContentType 'application/json' -Body \$Payload -TimeoutSec 10 | Out-Null
-        Write-Host ("[SIMON-PC] Lokasi akurat terkirim: {0}, {1}" -f \$LatVal.ToString(\$Ci), \$LngVal.ToString(\$Ci)) -ForegroundColor Green
-    } else {
-        Write-Host '[SIMON-PC] Lokasi GPS Windows belum tersedia (pastikan Settings > Privacy & security > Location aktif).' -ForegroundColor Yellow
     }
 } catch {
-    Write-Host '[SIMON-PC] Melewati deteksi lokasi awal (agent akan mencoba ulang otomatis di background).' -ForegroundColor Yellow
 }
 
 # Jalankan agent sekarang di background tanpa jendela CMD
 Start-Process -FilePath 'wscript.exe' -ArgumentList ('"{0}"' -f \$VbsPath) -WorkingDirectory \$AgentDir -WindowStyle Hidden
 
-Write-Host ''
-Write-Host '[SIMON-PC] BERHASIL! Agent sudah tertanam di background dan otomatis aktif saat Windows menyala.' -ForegroundColor Green
-Write-Host '[SIMON-PC] Anda boleh menutup jendela PowerShell ini sekarang.' -ForegroundColor Green
+Write-Host '[SIMON-PC] BERHASIL! Anda boleh menutup jendela PowerShell ini sekarang.' -ForegroundColor Green
 PS1;
 
         return response($script, 200, [
