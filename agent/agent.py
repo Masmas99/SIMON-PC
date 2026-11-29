@@ -138,6 +138,8 @@ class EDMMSAgent:
 
         self.last_time=time.time()
         self._cached_public_ip = None
+        self._cached_location = None
+        self._last_location_check = 0
 
 
 
@@ -269,50 +271,24 @@ class EDMMSAgent:
 
 
     def identity(self):
-
-
-        return {
-
-
-            "agent_uuid":
-            self.config.agent_uuid,
-
-
-            "api_token":
-            self.config.api_token,
-
-
-            "hostname":
-            socket.gethostname(),
-
-
-            "computer_name":
-            socket.gethostname(),
-
-
-            "ip_address":
-            self.get_ip(),
-
-            "public_ip":
-            self.get_public_ip(),
-
-            "mac_address":
-            self.get_mac(),
-
-
-            "os_name":
-            platform.system(),
-
-
-            "os_version":
-            platform.version(),
-
-
-            "agent_version":
-            "1.1.0"
-
-
+        payload = {
+            "agent_uuid": self.config.agent_uuid,
+            "api_token": self.config.api_token,
+            "hostname": socket.gethostname(),
+            "computer_name": socket.gethostname(),
+            "ip_address": self.get_ip(),
+            "public_ip": self.get_public_ip(),
+            "mac_address": self.get_mac(),
+            "os_name": platform.system(),
+            "os_version": platform.version(),
+            "agent_version": "1.1.0",
         }
+        loc = self.get_device_location()
+        if loc:
+            payload["latitude"] = loc[0]
+            payload["longitude"] = loc[1]
+            payload["location_source"] = "gps"
+        return payload
 
 
 
@@ -638,6 +614,49 @@ class EDMMSAgent:
         except Exception:
             pass
         return None
+
+    def get_device_location(self):
+        now = time.time()
+        if now - self._last_location_check < 600:
+            return self._cached_location
+        self._last_location_check = now
+
+        if platform.system() != "Windows":
+            return self._cached_location
+
+        ps_script = (
+            "Add-Type -AssemblyName System.Device; "
+            "$w = New-Object System.Device.Location.GeoCoordinateWatcher([System.Device.Location.GeoPositionAccuracy]::High); "
+            "$w.Start(); "
+            "$limit = (Get-Date).AddSeconds(6); "
+            "while (($w.Status -ne 'Ready') -and ($w.Permission -ne 'Denied') -and ((Get-Date) -lt $limit)) { Start-Sleep -Milliseconds 200 }; "
+            "$c = $w.Position.Location; "
+            "$w.Stop(); "
+            "if ($c -and -not $c.IsUnknown) { "
+            "$ci = [System.Globalization.CultureInfo]::InvariantCulture; "
+            "Write-Output ($c.Latitude.ToString($ci) + ',' + $c.Longitude.ToString($ci)) "
+            "}"
+        )
+
+        try:
+            res = subprocess.run(
+                ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_script],
+                capture_output=True,
+                text=True,
+                timeout=10,
+                creationflags=NO_WINDOW,
+            )
+            out = (res.stdout or "").strip()
+            if "," in out:
+                lat_str, lng_str = out.split(",", 1)
+                lat = float(lat_str.strip())
+                lng = float(lng_str.strip())
+                if -90.0 <= lat <= 90.0 and -180.0 <= lng <= 180.0:
+                    self._cached_location = (round(lat, 7), round(lng, 7))
+        except Exception as exc:
+            logging.debug("Windows Location tidak tersedia: %s", exc)
+
+        return self._cached_location
 
     def send_wol_magic_packet(self, mac_address):
         cleaned = str(mac_address or "").replace(":", "").replace("-", "").replace(".", "").strip()

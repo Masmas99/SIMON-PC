@@ -22,6 +22,7 @@ class Device extends Model
         'latitude',
         'longitude',
         'location_label',
+        'location_source',
         'os_name',
         'os_version',
         'os_build',

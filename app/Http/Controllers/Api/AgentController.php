@@ -414,7 +414,22 @@ class AgentController extends Controller
         }
 
         $device->update($updates);
-        GeoLocationService::syncDeviceLocation($device);
+
+        if (
+            isset($data['latitude'], $data['longitude'])
+            && is_numeric($data['latitude'])
+            && is_numeric($data['longitude'])
+        ) {
+            GeoLocationService::applyAgentCoordinates(
+                $device,
+                (float) $data['latitude'],
+                (float) $data['longitude'],
+                isset($data['location_label']) ? (string) $data['location_label'] : null
+            );
+        } else {
+            GeoLocationService::syncDeviceLocation($device);
+        }
+
         AlertService::resolveAlertsByType($device->id, ['device_offline', 'agent_offline']);
     }
 

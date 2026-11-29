@@ -52,6 +52,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/devices', [DeviceAjaxController::class, 'handle']);
         Route::post('/devices', [DeviceAjaxController::class, 'handle']);
         Route::get('/monitoring', [MonitoringAjaxController::class, 'handle']);
+        Route::post('/monitoring', [MonitoringAjaxController::class, 'handle']);
         Route::get('/hardware', [InventoryAjaxController::class, 'hardware']);
         Route::get('/software', [InventoryAjaxController::class, 'software']);
         Route::get('/alerts', [AlertAjaxController::class, 'handle']);

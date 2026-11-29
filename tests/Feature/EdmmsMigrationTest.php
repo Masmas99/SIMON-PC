@@ -95,9 +95,40 @@ class EdmmsMigrationTest extends TestCase
             ->postJson('/api/agent/heartbeat', [
                 'agent_uuid' => $uuid,
                 'api_token' => $token,
+                'latitude' => -6.2088,
+                'longitude' => 106.8456,
+                'location_label' => 'Ruang Server Jakarta',
             ])
             ->assertOk()
             ->assertJson(['success' => true]);
+
+        $device = \App\Models\Device::where('agent_uuid', $uuid)->firstOrFail();
+        $this->assertSame('gps', $device->location_source);
+
+        $admin = User::with('role')->where('username', 'superadmin')->firstOrFail();
+        $this->actingAs($admin)
+            ->postJson('/ajax/monitoring?action=update_location', [
+                'device_id' => $device->id,
+                'latitude' => -7.2575,
+                'longitude' => 112.7521,
+                'location_label' => 'Gedung Utama Lt. 2',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.location_source', 'manual');
+
+        // Verify agent GPS heartbeat does not overwrite manual pin
+        $this->withHeader('X-API-KEY', $key)
+            ->postJson('/api/agent/heartbeat', [
+                'agent_uuid' => $uuid,
+                'api_token' => $token,
+                'latitude' => -6.2088,
+                'longitude' => 106.8456,
+            ])
+            ->assertOk();
+
+        $device->refresh();
+        $this->assertSame('manual', $device->location_source);
+        $this->assertEqualsWithDelta(-7.2575, (float) $device->latitude, 0.0001);
 
         $this->withHeader('X-API-KEY', $key)
             ->postJson('/api/agent/status', [

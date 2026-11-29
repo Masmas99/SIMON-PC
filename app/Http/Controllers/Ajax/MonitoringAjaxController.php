@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Ajax;
 
 use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
 use App\Models\Device;
 use App\Services\GeoLocationService;
 use Illuminate\Http\JsonResponse;
@@ -21,6 +22,7 @@ class MonitoringAjaxController extends Controller
             'screenshot' => $this->screenshot($request),
             'history' => $this->history($request),
             'map' => $this->mapDevices(),
+            'update_location' => $this->updateLocation($request),
             default => response()->json(['success' => false, 'message' => 'Action tidak dikenal.', 'data' => null], 400),
         };
     }
@@ -223,7 +225,7 @@ class MonitoringAjaxController extends Controller
 
         $rows = DB::select("
             SELECT d.id, d.hostname, d.status, d.ip_address, d.public_ip,
-                   d.latitude, d.longitude, d.location_label, d.last_seen_at,
+                   d.latitude, d.longitude, d.location_label, d.location_source, d.last_seen_at,
                    d.os_name, e.full_name AS employee_name,
                    latest.cpu_usage, latest.ram_usage, latest.disk_usage
             FROM devices d
@@ -238,5 +240,87 @@ class MonitoringAjaxController extends Controller
         ");
 
         return response()->json(['success' => true, 'message' => 'OK', 'data' => $rows]);
+    }
+
+    private function updateLocation(Request $request): JsonResponse
+    {
+        if (! $request->isMethod('post')) {
+            return response()->json(['success' => false, 'message' => 'Method tidak diizinkan.', 'data' => null], 405);
+        }
+
+        $user = $request->user();
+        if (! $user || ! $user->hasRole(['super_admin', 'admin'])) {
+            return response()->json(['success' => false, 'message' => 'Akses ditolak. Hanya Admin yang dapat mengatur lokasi device.', 'data' => null], 403);
+        }
+
+        $deviceId = (int) $request->input('device_id', 0);
+        $device = Device::where('id', $deviceId)->where('is_active', true)->first();
+        if (! $device) {
+            return response()->json(['success' => false, 'message' => 'Device tidak ditemukan.', 'data' => null], 404);
+        }
+
+        if ($request->boolean('reset_auto')) {
+            $device->update([
+                'latitude' => null,
+                'longitude' => null,
+                'location_label' => null,
+                'location_source' => null,
+            ]);
+            GeoLocationService::syncDeviceLocation($device);
+            $device->refresh();
+
+            ActivityLog::record($user->id, $device->id, 'update_device_location', "Reset lokasi otomatis device {$device->hostname}", $request->ip());
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Lokasi direset ke deteksi otomatis (GPS/IP).',
+                'data' => [
+                    'id' => $device->id,
+                    'latitude' => $device->latitude,
+                    'longitude' => $device->longitude,
+                    'location_label' => $device->location_label,
+                    'location_source' => $device->location_source,
+                ],
+            ]);
+        }
+
+        $lat = $request->input('latitude');
+        $lng = $request->input('longitude');
+        if (! is_numeric($lat) || ! is_numeric($lng)) {
+            return response()->json(['success' => false, 'message' => 'Koordinat latitude dan longitude wajib berupa angka valid.', 'data' => null], 422);
+        }
+
+        $latVal = round((float) $lat, 7);
+        $lngVal = round((float) $lng, 7);
+        if ($latVal < -90 || $latVal > 90 || $lngVal < -180 || $lngVal > 180) {
+            return response()->json(['success' => false, 'message' => 'Koordinat di luar rentang valid (-90..90, -180..180).', 'data' => null], 422);
+        }
+
+        $label = trim((string) $request->input('location_label', ''));
+        if ($label === '') {
+            $label = GeoLocationService::reverseGeocode($latVal, $lngVal)
+                ?? sprintf('%.5f, %.5f', $latVal, $lngVal);
+        }
+
+        $device->update([
+            'latitude' => $latVal,
+            'longitude' => $lngVal,
+            'location_label' => mb_substr($label, 0, 190),
+            'location_source' => 'manual',
+        ]);
+
+        ActivityLog::record($user->id, $device->id, 'update_device_location', "Pin lokasi manual {$device->hostname}: {$latVal}, {$lngVal}", $request->ip());
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Lokasi tepat device berhasil disimpan.',
+            'data' => [
+                'id' => $device->id,
+                'latitude' => $device->latitude,
+                'longitude' => $device->longitude,
+                'location_label' => $device->location_label,
+                'location_source' => $device->location_source,
+            ],
+        ]);
     }
 }
