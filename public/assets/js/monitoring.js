@@ -531,11 +531,16 @@
         const toInput = document.getElementById('historyTo');
         const deviceSelect = document.getElementById('historyDeviceId');
 
+        function toLocalDateTimeInputValue(date) {
+            const pad = (n) => String(n).padStart(2, '0');
+            return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+        }
+
         if (fromInput && toInput) {
             const now = new Date();
             const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000);
-            fromInput.value = yesterday.toISOString().slice(0, 16);
-            toInput.value = now.toISOString().slice(0, 16);
+            fromInput.value = toLocalDateTimeInputValue(yesterday);
+            toInput.value = toLocalDateTimeInputValue(now);
         }
 
         if (deviceSelect) {

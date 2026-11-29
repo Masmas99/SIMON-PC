@@ -172,8 +172,22 @@ class MonitoringAjaxController extends Controller
             return response()->json(['success' => false, 'message' => 'Device ID tidak valid.', 'data' => null], 400);
         }
 
-        $from = str_replace('T', ' ', (string) $request->query('from', now()->subHours(24)->format('Y-m-d H:i:s')));
-        $to = str_replace('T', ' ', (string) $request->query('to', now()->format('Y-m-d H:i:s')));
+        $rawFrom = trim((string) $request->query('from', ''));
+        $rawTo = trim((string) $request->query('to', ''));
+
+        $from = $rawFrom !== ''
+            ? str_replace('T', ' ', $rawFrom)
+            : now()->subHours(24)->format('Y-m-d H:i:s');
+        $to = $rawTo !== ''
+            ? str_replace('T', ' ', $rawTo)
+            : now()->format('Y-m-d H:i:s');
+
+        if (strlen($from) === 16) {
+            $from .= ':00';
+        }
+        if (strlen($to) === 16) {
+            $to .= ':59';
+        }
 
         $rows = DB::table('device_monitoring')
             ->where('device_id', $deviceId)
