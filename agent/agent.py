@@ -981,6 +981,77 @@ class EDMMSAgent:
             return None
         return None
 
+    def get_installed_software(self):
+        software_list = []
+        if platform.system() != "Windows":
+            return software_list
+
+        try:
+            import winreg
+        except ImportError:
+            return software_list
+
+        reg_paths = [
+            (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"),
+            (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall"),
+            (winreg.HKEY_CURRENT_USER, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"),
+        ]
+
+        seen = set()
+
+        for hive, subkey_path in reg_paths:
+            try:
+                with winreg.OpenKey(hive, subkey_path) as key:
+                    count = winreg.QueryInfoKey(key)[0]
+                    for i in range(count):
+                        try:
+                            sub_name = winreg.EnumKey(key, i)
+                            with winreg.OpenKey(key, sub_name) as subkey:
+                                def read_val(val_name):
+                                    try:
+                                        v, _ = winreg.QueryValueEx(subkey, val_name)
+                                        return str(v).strip() if v is not None else None
+                                    except OSError:
+                                        return None
+
+                                name = read_val("DisplayName")
+                                if not name:
+                                    continue
+
+                                version = read_val("DisplayVersion")
+                                publisher = read_val("Publisher")
+                                raw_date = read_val("InstallDate")
+                                install_date = None
+                                if raw_date and len(raw_date) == 8 and raw_date.isdigit():
+                                    install_date = f"{raw_date[0:4]}-{raw_date[4:6]}-{raw_date[6:8]}"
+
+                                dedup_key = (name.lower(), (version or "").lower())
+                                if dedup_key in seen:
+                                    continue
+                                seen.add(dedup_key)
+
+                                software_list.append({
+                                    "name": name[:200],
+                                    "version": version[:100] if version else None,
+                                    "publisher": publisher[:150] if publisher else None,
+                                    "install_date": install_date,
+                                })
+                        except OSError:
+                            continue
+            except OSError:
+                continue
+
+        software_list.sort(key=lambda item: item["name"].lower())
+        return software_list
+
+    def upload_software(self):
+        software = self.get_installed_software()
+        data = self.identity()
+        data["software"] = software
+        result = self.request("upload_software", data)
+        logging.info("Software uploaded (%d items)", len(software))
+        return result
+
 
 
 
@@ -1782,12 +1853,17 @@ python agent.py http://192.168.1.9/edmms KEY UUID TOKEN
 
 
 
-            # hardware 1 jam
+            # hardware & software 1 jam
 
             if time.time() - last_hardware > 3600:
 
 
                 agent.upload_hardware()
+
+                try:
+                    agent.upload_software()
+                except Exception as sw_err:
+                    logging.warning("Software upload failed: %s", sw_err)
 
                 last_hardware = time.time()
 
