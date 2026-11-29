@@ -67,20 +67,48 @@ foreach (\$f in @('agent.py', 'popup_message.py', 'requirements.txt')) {
     Invoke-WebRequest -UseBasicParsing -Uri "\$ServerUrl/agent/download/\$f" -OutFile (Join-Path \$AgentDir \$f)
 }
 
-\$PythonCmd = if (Get-Command python -ErrorAction SilentlyContinue) { 'python' }
-             elseif (Get-Command py -ErrorAction SilentlyContinue) { 'py' }
-             else { throw 'Python tidak ditemukan. Install Python 3 terlebih dahulu (winget install Python.Python.3.13).' }
-
-Write-Host '[SIMON-PC] Memeriksa dependensi Python...' -ForegroundColor Cyan
-& \$PythonCmd -c "import psutil, PIL, pyautogui" 2>\$null
-if (\$LASTEXITCODE -ne 0) {
-    Write-Host '[SIMON-PC] Menginstall dependensi (psutil, pillow, pyautogui)...' -ForegroundColor Yellow
-    & \$PythonCmd -m pip install --quiet -r (Join-Path \$AgentDir 'requirements.txt')
+\$PythonInfo = Get-Command python -ErrorAction SilentlyContinue
+if (-not \$PythonInfo) {
+    \$PythonInfo = Get-Command py -ErrorAction SilentlyContinue
+}
+if (-not \$PythonInfo) {
+    throw 'Python tidak ditemukan. Install Python 3 terlebih dahulu (winget install Python.Python.3.13).'
 }
 
-Write-Host '[SIMON-PC] Menjalankan agent...' -ForegroundColor Green
-Set-Location \$AgentDir
-& \$PythonCmd (Join-Path \$AgentDir 'agent.py') \$ServerUrl \$MasterKey \$AgentUuid \$ApiToken
+\$PythonExe = \$PythonInfo.Source
+\$PythonDir = Split-Path -Path \$PythonExe -Parent
+\$PythonwCandidate = Join-Path \$PythonDir 'pythonw.exe'
+\$RunnerExe = if (Test-Path \$PythonwCandidate) { \$PythonwCandidate } else { \$PythonExe }
+
+Write-Host '[SIMON-PC] Memeriksa dependensi Python...' -ForegroundColor Cyan
+& \$PythonExe -c "import psutil, PIL, pyautogui" 2>\$null
+if (\$LASTEXITCODE -ne 0) {
+    Write-Host '[SIMON-PC] Menginstall dependensi (psutil, pillow, pyautogui)...' -ForegroundColor Yellow
+    & \$PythonExe -m pip install --quiet -r (Join-Path \$AgentDir 'requirements.txt')
+}
+
+# Hentikan instance agent lama jika sudah berjalan
+Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object {
+    \$_.CommandLine -like '*SIMON-PC\\agent\\agent.py*'
+} | ForEach-Object {
+    Stop-Process -Id \$_.ProcessId -Force -ErrorAction SilentlyContinue
+}
+
+# Simpan launcher VBScript agar benar-benar berjalan tanpa jendela CMD saat startup
+\$AgentScript = Join-Path \$AgentDir 'agent.py'
+\$ArgsLine = '"{0}" "{1}" "{2}" "{3}" "{4}"' -f \$AgentScript, \$ServerUrl, \$MasterKey, \$AgentUuid, \$ApiToken
+\$RunCmd = '"{0}" {1}' -f \$RunnerExe, \$ArgsLine
+
+# Daftarkan auto-start di Windows Startup (Current User, tanpa perlu hak Admin)
+\$RegPath = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'
+Set-ItemProperty -Path \$RegPath -Name 'SIMON-PC-Agent' -Value \$RunCmd
+
+# Jalankan agent sekarang di background (tanpa jendela CMD)
+Start-Process -FilePath \$RunnerExe -ArgumentList \$ArgsLine -WorkingDirectory \$AgentDir -WindowStyle Hidden
+
+Write-Host ''
+Write-Host '[SIMON-PC] BERHASIL! Agent sudah tertanam di background dan otomatis aktif saat Windows menyala.' -ForegroundColor Green
+Write-Host '[SIMON-PC] Anda boleh menutup jendela PowerShell ini sekarang.' -ForegroundColor Green
 PS1;
 
         return response($script, 200, [

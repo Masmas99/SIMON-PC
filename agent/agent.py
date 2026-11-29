@@ -19,6 +19,7 @@ import os
 import sys
 import json
 import time
+import uuid
 import base64
 import socket
 import platform
@@ -275,6 +276,9 @@ class EDMMSAgent:
 
             "ip_address":
             self.get_ip(),
+
+            "mac_address":
+            self.get_mac(),
 
 
             "os_name":
@@ -595,6 +599,24 @@ class EDMMSAgent:
 
 
             return "127.0.0.1"
+
+    def get_mac(self):
+        try:
+            node = uuid.getnode()
+            return ":".join(f"{(node >> shift) & 0xFF:02X}" for shift in range(40, -1, -8))
+        except Exception:
+            return None
+
+    def send_wol_magic_packet(self, mac_address):
+        cleaned = str(mac_address or "").replace(":", "").replace("-", "").replace(".", "").strip()
+        if len(cleaned) != 12:
+            raise Exception("Format MAC Address tidak valid (contoh: AA:BB:CC:DD:EE:FF)")
+        mac_bytes = bytes.fromhex(cleaned)
+        packet = b"\xff" * 6 + mac_bytes * 16
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+            sock.sendto(packet, ("255.255.255.255", 9))
+            sock.sendto(packet, ("255.255.255.255", 7))
             # ======================================
     # HARDWARE INFORMATION
     # ======================================
@@ -1210,7 +1232,9 @@ class EDMMSAgent:
 
         "logoff",
 
-        "message"
+        "message",
+
+        "wake"
 
     ]
 
@@ -1484,6 +1508,9 @@ class EDMMSAgent:
                     subprocess.run(["msg", "*", str(payload or "")])
                 else:
                     subprocess.run(["notify-send", "SIMON-PC", str(payload or "")])
+
+            elif command_type == "wake":
+                self.send_wol_magic_packet(payload)
 
 
             result={

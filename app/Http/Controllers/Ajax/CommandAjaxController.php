@@ -47,8 +47,52 @@ class CommandAjaxController extends Controller
             return response()->json(['success' => false, 'message' => 'device_id dan command_type diperlukan.', 'data' => null], 400);
         }
 
-        if (! Device::where('id', $deviceId)->where('is_active', true)->exists()) {
+        $targetDevice = Device::where('id', $deviceId)->where('is_active', true)->first();
+        if (! $targetDevice) {
             return response()->json(['success' => false, 'message' => 'Device tidak ditemukan.', 'data' => null], 404);
+        }
+
+        if ($commandType === 'wake') {
+            $mac = trim((string) ($payload ?: $targetDevice->mac_address ?: ''));
+            if ($mac === '') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'MAC Address device target belum tercatat. Pastikan device pernah terhubung sekali atau isi MAC Address di kolom Payload.',
+                    'data' => null,
+                ], 400);
+            }
+
+            $relayDevice = Device::where('is_active', true)
+                ->where('status', 'online')
+                ->where('id', '!=', $targetDevice->id)
+                ->orderByDesc('last_seen_at')
+                ->first();
+
+            if (! $relayDevice) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Tidak ada PC lain yang sedang Online di LAN untuk meneruskan paket Wake-on-LAN.',
+                    'data' => null,
+                ], 400);
+            }
+
+            $command = Command::create([
+                'device_id' => $relayDevice->id,
+                'user_id' => Auth::id(),
+                'command_type' => 'wake',
+                'payload' => $mac,
+                'status' => 'pending',
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'message' => "Perintah Wake-on-LAN ({$mac}) diteruskan melalui relay {$relayDevice->hostname}.",
+                'data' => [
+                    'command_id' => $command->id,
+                    'relay_device' => $relayDevice->hostname,
+                    'target_mac' => $mac,
+                ],
+            ]);
         }
 
         $command = Command::create([
