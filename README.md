@@ -49,13 +49,13 @@
 
 ## Fitur Utama
 
-- **Dashboard Realtime** — Statistik perangkat (*Total, Online, Offline, Employees, Active Alert*), grafik **Tren Perangkat Online 24 Jam Terakhir**, aktivitas terbaru, serta riwayat perintah & perangkat.
+- **Dashboard Realtime** — Statistik perangkat (*Total, Online, Offline, Employees, Active Alert*), grafik **Tren Perangkat Online vs Offline 24 Jam Terakhir**, aktivitas terbaru, serta riwayat perintah & perangkat.
 - **Monitoring Realtime & History** — Pemantauan status online/offline, CPU, RAM, Disk, jaringan, suhu, uptime, serta preview screenshot layar endpoint setiap 60 detik.
-- **Remote Commands & Modern Desktop Popup** — Kirim perintah jarak jauh (*Restart, Shutdown, Sleep, Lock, Logoff, Popup Message*) dengan tampilan popup notifikasi desktop **Claymorphism** modern.
-- **One-Line PowerShell Client Installer** — File agent dilayani langsung dari server Laravel; pada PC client cukup tempel 1 baris perintah `irm ... | iex` di PowerShell tanpa copy file manual.
-- **Hardware & Software Inventory** — Inventaris spesifikasi hardware dan daftar software terinstal per perangkat lengkap dengan dropdown pencarian (*searchable select*).
-- **Alert Engine & Auto-Prune Mingguan** — Deteksi otomatis perangkat offline & lonjakan resource, serta pembersihan otomatis file screenshot setiap **hari Minggu pukul 00:00 WIB (`Asia/Jakarta`)** agar penyimpanan server tetap hemat.
-- **Manajemen Master Data & RBAC** — Manajemen Devices (hostname custom), Employees, Divisions, Users (`Super Admin`, `Admin`, `Viewer`), Reports, dan Settings (registrasi publik dinonaktifkan).
+- **Remote Commands, Broadcast & Wake-on-LAN** — Kirim perintah jarak jauh (*Restart, Shutdown, Sleep, Lock, Logoff, Popup Message, Wake-on-LAN*) ke 1 perangkat, **Semua Device**, atau **Semua Device Online**, lengkap dengan popup notifikasi desktop **Claymorphism** modern dan relay **Wake-on-LAN** untuk menyalakan PC jarak jauh.
+- **Silent Auto-Start & Auto Self-Uninstall** — File agent dilayani langsung dari server Laravel via 1 baris PowerShell (`irm ... | iex`), otomatis tertanam di Windows Startup tanpa jendela CMD (`launch_silent.vbs` via `wscript.exe`), dan otomatis mencabut dirinya sendiri ketika device dihapus dari dashboard.
+- **Hardware & Software Inventory Lengkap** — Deteksi otomatis CPU, RAM, Disk, GPU, Motherboard, BIOS, **Monitor**, **Printer**, **Public IP**, dan seluruh **Software Terinstal** (`winreg`, 100% silent), dilengkapi dropdown pencarian (*searchable select*).
+- **Alert Engine & Auto-Prune Mingguan** — Deteksi otomatis perangkat offline & lonjakan resource (dengan resolve permanen oleh admin), serta pembersihan otomatis file screenshot setiap **hari Minggu pukul 00:00 WIB (`Asia/Jakarta`)** agar penyimpanan server tetap hemat.
+- **Manajemen Master Data & RBAC** — Manajemen Devices (hostname custom tidak tertimpa OS), Employees, Divisions, Users (`Super Admin`, `Admin`, `Viewer`), Reports, dan Settings (registrasi publik dinonaktifkan + Open Graph logo siap share).
 
 ---
 
@@ -150,23 +150,35 @@ sudo chmod -R 775 storage bootstrap/cache public/assets/uploads/screenshots
 Menjalankan pengecekan perangkat offline (`devices:check-offline` tiap menit) dan pembersihan screenshot otomatis (`screenshots:prune` setiap Minggu 00:00 WIB):
 
 ```bash
-sudo crontab -u www-data -e
-```
-Tambahkan baris berikut:
-```cron
-* * * * * cd /var/www/SIMON-PC && /usr/bin/php artisan schedule:run >> /dev/null 2>&1
+(sudo crontab -u www-data -l 2>/dev/null | grep -v 'SIMON-PC.*schedule:run'; echo '* * * * * cd /var/www/SIMON-PC && /usr/bin/php artisan schedule:run >> /dev/null 2>&1') | sudo crontab -u www-data -
+sudo crontab -u www-data -l
+sudo -u www-data bash -c "cd /var/www/SIMON-PC && php artisan schedule:list"
 ```
 
 ---
 
-## Menghubungkan PC Client
+## Menghubungkan & Melepas PC Client
 
-1. Buka menu **Devices** → klik **Tambah Device**, masukkan **Hostname** (misal `LAB-RPL-01`) dan **Server / Agent URL** (misal `https://domain-anda.com`).
+### Menghubungkan (1 Baris PowerShell — Otomatis Silent & Auto-Start)
+1. Buka menu **Devices** → klik **Tambah Device**, masukkan **Hostname** custom (misal `LAB-RPL-01`) dan **Server / Agent URL** (misal `https://domain-anda.com`).
 2. Salin **Perintah Koneksi** yang muncul, lalu tempel di PowerShell PC client:
    ```powershell
    irm "https://domain-anda.com/agent/run.ps1?uuid=<AGENT_UUID>&token=<API_TOKEN>" | iex
    ```
-3. Script akan otomatis mengunduh `agent.py`, `popup_message.py`, & `requirements.txt` langsung dari server Anda, menginstall dependensi Python yang diperlukan, lalu menjalankan agent.
+3. Script akan otomatis:
+   - Mengunduh `agent.py`, `popup_message.py`, & `requirements.txt` langsung dari server Anda ke `%LOCALAPPDATA%\SIMON-PC\agent`.
+   - Menginstall dependensi Python (`psutil`, `pillow`, `pyautogui`) jika belum ada.
+   - Menanam launcher silent (`launch_silent.vbs` via `wscript.exe`) di Windows Startup (`HKCU\...\Run`, tanpa hak Admin) dan langsung menjalankannya di background.
+   - Setelah muncul pesan sukses, jendela PowerShell boleh langsung ditutup.
+
+### Melepas Agent dari PC Client
+- **Otomatis (Auto-Uninstall):** cukup klik **Hapus** pada device di halaman `/devices`. Saat heartbeat berikutnya (~5 detik), agent otomatis menghapus dirinya dari Windows Startup dan menghentikan prosesnya sendiri.
+- **Manual (PowerShell di PC client):**
+  ```powershell
+  Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*agent.py*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
+  Remove-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'SIMON-PC-Agent' -ErrorAction SilentlyContinue
+  Remove-Item -Path "$env:LOCALAPPDATA\SIMON-PC" -Recurse -Force -ErrorAction SilentlyContinue
+  ```
 
 ### Demo Menghubungkan PC Client
 
