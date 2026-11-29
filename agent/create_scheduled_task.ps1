@@ -12,9 +12,9 @@ Run this script as the Windows user who should own the task, ideally the user th
 
 param(
     [string]$TaskName = 'EDMMS Agent',
-    [string]$PythonPath = 'C:\Python314\python.exe',
-    [string]$AgentScript = 'C:\laragon\www\ruls\agent\agent.py',
-    [string]$ServerUrl = 'http://localhost:8000',
+    [string]$PythonPath = 'python',
+    [string]$AgentScript = 'C:\SIMON-PC\agent\agent.py',
+    [string]$ServerUrl = 'https://mashudicloud.me',
     [string]$MasterKey = 'b699b63319cb4e118bbc4794acfe51f992a235b8',
     [string]$AgentUuid = '30d0b7ad-c386-46ad-8baa-cd39b1378de6',
     [string]$ApiToken = 'dc1ca7013764a770263b922392f90a9749fa6d7d'

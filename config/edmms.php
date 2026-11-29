@@ -8,7 +8,7 @@ return [
     'agent_master_key' => env('EDMMS_AGENT_MASTER_KEY', 'b699b63319cb4e118bbc4794acfe51f992a235b8'),
 
     'agent' => [
-        'python_exe' => env('EDMMS_AGENT_PYTHON_EXE', 'C:\\Python314\\python.exe'),
+        'python_exe' => env('EDMMS_AGENT_PYTHON_EXE', 'python'),
         'script_path' => env('EDMMS_AGENT_SCRIPT_PATH', 'C:\\SIMON-PC\\agent\\agent.py'),
     ],
 

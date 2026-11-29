@@ -357,7 +357,7 @@
     }
 
     function formatConnectCommand(device) {
-        const pythonExe = window.agentPythonExe || 'C:\\Python314\\python.exe';
+        const pythonExe = window.agentPythonExe || 'python';
         const agentScript = window.agentScriptPath || 'C:\\laragon\\www\\ruls\\agent\\agent.py';
         const serverUrl = window.edmmsServerUrl || window.edmmsBaseUrl || '';
         const masterKey = window.agentMasterKey || '';
