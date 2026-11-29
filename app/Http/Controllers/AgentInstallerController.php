@@ -111,6 +111,42 @@ Set-Content -Path \$VbsPath -Value \$VbsContent -Encoding ASCII
 \$RegPath = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'
 Set-ItemProperty -Path \$RegPath -Name 'SIMON-PC-Agent' -Value ('wscript.exe "{0}"' -f \$VbsPath)
 
+# Deteksi & kirim lokasi device langsung saat instalasi (via Windows Location Service)
+Write-Host '[SIMON-PC] Mendeteksi lokasi device...' -ForegroundColor Cyan
+try {
+    Add-Type -AssemblyName System.Device -ErrorAction Stop
+    \$Watcher = New-Object System.Device.Location.GeoCoordinateWatcher([System.Device.Location.GeoPositionAccuracy]::High)
+    \$Watcher.Start()
+    \$Limit = (Get-Date).AddSeconds(8)
+    while ((\$Watcher.Status -ne 'Ready') -and (\$Watcher.Permission -ne 'Denied') -and ((Get-Date) -lt \$Limit)) {
+        Start-Sleep -Milliseconds 200
+    }
+    \$Coord = \$Watcher.Position.Location
+    \$Watcher.Stop()
+
+    if (\$Coord -and -not \$Coord.IsUnknown) {
+        \$Ci = [System.Globalization.CultureInfo]::InvariantCulture
+        \$LatVal = [double]\$Coord.Latitude
+        \$LngVal = [double]\$Coord.Longitude
+        \$Payload = @{
+            agent_uuid      = \$AgentUuid
+            api_token       = \$ApiToken
+            hostname        = \$env:COMPUTERNAME
+            computer_name   = \$env:COMPUTERNAME
+            latitude        = \$LatVal
+            longitude       = \$LngVal
+            location_source = 'gps'
+        } | ConvertTo-Json -Compress
+
+        Invoke-RestMethod -Uri "\$ServerUrl/api/agent/heartbeat" -Method Post -Headers @{ 'X-API-KEY' = \$MasterKey } -ContentType 'application/json' -Body \$Payload -TimeoutSec 10 | Out-Null
+        Write-Host ("[SIMON-PC] Lokasi akurat terkirim: {0}, {1}" -f \$LatVal.ToString(\$Ci), \$LngVal.ToString(\$Ci)) -ForegroundColor Green
+    } else {
+        Write-Host '[SIMON-PC] Lokasi GPS Windows belum tersedia (pastikan Settings > Privacy & security > Location aktif).' -ForegroundColor Yellow
+    }
+} catch {
+    Write-Host '[SIMON-PC] Melewati deteksi lokasi awal (agent akan mencoba ulang otomatis di background).' -ForegroundColor Yellow
+}
+
 # Jalankan agent sekarang di background tanpa jendela CMD
 Start-Process -FilePath 'wscript.exe' -ArgumentList ('"{0}"' -f \$VbsPath) -WorkingDirectory \$AgentDir -WindowStyle Hidden
 
