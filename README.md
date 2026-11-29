@@ -50,7 +50,8 @@
 ## Fitur Utama
 
 - **Dashboard Realtime** — Statistik perangkat (*Total, Online, Offline, Employees, Active Alert*), grafik **Tren Perangkat Online vs Offline 24 Jam Terakhir**, aktivitas terbaru, serta riwayat perintah & perangkat.
-- **Monitoring Realtime & History** — Pemantauan status online/offline, CPU, RAM, Disk, jaringan, suhu, uptime, serta preview screenshot layar endpoint setiap 60 detik.
+- **Monitoring Realtime & History** — Pemantauan status online/offline, CPU, RAM, Disk, jaringan, baterai (indikator merah untuk baterai rendah ≤ 20%), suhu, uptime, serta preview screenshot layar endpoint berzona waktu **WIB**.
+- **Peta Lokasi Device (Live Map & GPS)** — Peta interaktif berbasis **Leaflet.js + OpenStreetMap / Satelit** (`/monitoring/map`) yang otomatis melacak lokasi akurat device via **Windows Location Service (GPS/Wi-Fi)** sejak instalasi `run.ps1`, auto-update setiap perpindahan lokasi, lengkap dengan fitur **Pin Manual** & tombol **Buka di Google Maps**.
 - **Remote Commands, Broadcast & Wake-on-LAN** — Kirim perintah jarak jauh (*Restart, Shutdown, Sleep, Lock, Logoff, Popup Message, Wake-on-LAN*) ke 1 perangkat, **Semua Device**, atau **Semua Device Online**, lengkap dengan popup notifikasi desktop **Claymorphism** modern dan relay **Wake-on-LAN** untuk menyalakan PC jarak jauh.
 - **Silent Auto-Start & Auto Self-Uninstall** — File agent dilayani langsung dari server Laravel via 1 baris PowerShell (`irm ... | iex`), otomatis tertanam di Windows Startup tanpa jendela CMD (`launch_silent.vbs` via `wscript.exe`), dan otomatis mencabut dirinya sendiri ketika device dihapus dari dashboard.
 - **Hardware & Software Inventory Lengkap** — Deteksi otomatis CPU, RAM, Disk, GPU, Motherboard, BIOS, **Monitor**, **Printer**, **Public IP**, dan seluruh **Software Terinstal** (`winreg`, 100% silent), dilengkapi dropdown pencarian (*searchable select*).
