@@ -140,4 +140,59 @@
         loadNavbarAlerts();
         setInterval(loadNavbarAlerts, 30000);
     }
+
+    /**
+     * Aktifkan pencarian (Select2) pada semua dropdown "Pilih Device".
+     */
+    function initSearchableDeviceSelects() {
+        if (typeof window.jQuery === 'undefined' || typeof window.jQuery.fn.select2 === 'undefined') {
+            return;
+        }
+
+        const selectors = [
+            '#historyDeviceId',
+            '#hardwareDeviceId',
+            '#softwareDeviceId',
+            '#commandDeviceId',
+            'select[data-searchable-device="1"]',
+        ].join(', ');
+
+        document.querySelectorAll(selectors).forEach(function (selectEl) {
+            const $el = window.jQuery(selectEl);
+            if ($el.data('select2')) {
+                return;
+            }
+
+            $el.select2({
+                theme: 'bootstrap-5',
+                width: '100%',
+                placeholder: 'Cari & pilih device...',
+                language: {
+                    noResults: function () {
+                        return 'Device tidak ditemukan';
+                    },
+                    searching: function () {
+                        return 'Mencari...';
+                    },
+                },
+            });
+
+            // Bridge Select2 selection back to native 'change' listeners
+            $el.on('select2:select select2:clear', function () {
+                selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+            });
+
+            // Refresh Select2 label when options are populated asynchronously
+            const observer = new MutationObserver(function () {
+                $el.trigger('change.select2');
+            });
+            observer.observe(selectEl, { childList: true });
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initSearchableDeviceSelects);
+    } else {
+        initSearchableDeviceSelects();
+    }
 })();
