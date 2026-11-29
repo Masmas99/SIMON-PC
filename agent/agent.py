@@ -237,6 +237,18 @@ class EDMMSAgent:
 
 
 
+        except urllib.error.HTTPError as e:
+            if e.code == 410:
+                try:
+                    err_body = json.loads(e.read().decode())
+                    if (err_body.get("data") or {}).get("action") == "self_uninstall":
+                        self.self_uninstall()
+                except SystemExit:
+                    raise
+                except Exception:
+                    pass
+            raise Exception(f"Server tidak tersedia : {e}")
+
         except urllib.error.URLError as e:
 
 
@@ -637,6 +649,25 @@ class EDMMSAgent:
             sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
             sock.sendto(packet, ("255.255.255.255", 9))
             sock.sendto(packet, ("255.255.255.255", 7))
+
+    def self_uninstall(self):
+        logging.info("Device dihapus dari server. Memulai auto-uninstall dari Windows Startup...")
+        if platform.system() == "Windows":
+            try:
+                import winreg
+                with winreg.OpenKey(
+                    winreg.HKEY_CURRENT_USER,
+                    r"Software\Microsoft\Windows\CurrentVersion\Run",
+                    0,
+                    winreg.KEY_SET_VALUE,
+                ) as key:
+                    try:
+                        winreg.DeleteValue(key, "SIMON-PC-Agent")
+                    except FileNotFoundError:
+                        pass
+            except Exception as exc:
+                logging.warning("Gagal menghapus startup registry: %s", exc)
+        sys.exit(0)
             # ======================================
     # HARDWARE INFORMATION
     # ======================================

@@ -368,12 +368,18 @@ class AgentController extends Controller
             return $this->fail('agent_uuid dan api_token wajib diisi.', 400);
         }
 
-        $device = Device::where('agent_uuid', $uuid)
-            ->where('is_active', true)
-            ->first();
+        $device = Device::where('agent_uuid', $uuid)->first();
 
         if (! $device || ! hash_equals($device->api_token, $token)) {
             return $this->fail('Device tidak ditemukan atau token salah.', 401);
+        }
+
+        if (! $device->is_active) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Device telah dihapus oleh administrator.',
+                'data' => ['action' => 'self_uninstall'],
+            ], 410);
         }
 
         return $device;

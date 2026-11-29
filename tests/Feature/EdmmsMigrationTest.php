@@ -119,5 +119,15 @@ class EdmmsMigrationTest extends TestCase
             ->assertOk()
             ->assertSee('SIMON-PC')
             ->assertSee($uuid);
+
+        // Soft-delete device and verify 410 self_uninstall signal
+        \App\Models\Device::where('agent_uuid', $uuid)->update(['is_active' => false]);
+        $this->withHeader('X-API-KEY', $key)
+            ->postJson('/api/agent/heartbeat', [
+                'agent_uuid' => $uuid,
+                'api_token' => $token,
+            ])
+            ->assertStatus(410)
+            ->assertJsonPath('data.action', 'self_uninstall');
     }
 }
