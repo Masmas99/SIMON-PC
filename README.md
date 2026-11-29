@@ -168,13 +168,13 @@ Tambahkan baris berikut:
    ```
 3. Script akan otomatis mengunduh `agent.py`, `popup_message.py`, & `requirements.txt` langsung dari server Anda, menginstall dependensi Python yang diperlukan, lalu menjalankan agent.
 
-### Video Panduan Menghubungkan PC Client
+### Demo Menghubungkan PC Client
 
 <p align="center">
-  <video src="https://github.com/Masmas99/SIMON-PC/raw/main/docs/videos/cara-menghubungkan-client.mp4" controls width="100%"></video>
+  <img src="docs/videos/cara-menghubungkan-client.gif" alt="Panduan Menghubungkan PC Client SIMON-PC" width="100%" />
 </p>
 <p align="center">
-  <a href="docs/videos/cara-menghubungkan-client.mp4"><strong>▶ Tonton / Unduh Video Dokumentasi (cara-menghubungkan-client.mp4)</strong></a>
+  <em>Alur menambahkan device di dashboard dan menghubungkan PC client cukup dengan 1 baris perintah PowerShell.</em>
 </p>
 
 ---
