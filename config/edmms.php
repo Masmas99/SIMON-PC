@@ -7,6 +7,11 @@ return [
 
     'agent_master_key' => env('EDMMS_AGENT_MASTER_KEY', 'b699b63319cb4e118bbc4794acfe51f992a235b8'),
 
+    'agent' => [
+        'python_exe' => env('EDMMS_AGENT_PYTHON_EXE', 'C:\\Python314\\python.exe'),
+        'script_path' => env('EDMMS_AGENT_SCRIPT_PATH', 'C:\\SIMON-PC\\agent\\agent.py'),
+    ],
+
     'auth' => [
         'max_login_attempts' => (int) env('EDMMS_MAX_LOGIN_ATTEMPTS', 5),
         'lockout_minutes' => (int) env('EDMMS_LOGIN_LOCKOUT_MINUTES', 15),

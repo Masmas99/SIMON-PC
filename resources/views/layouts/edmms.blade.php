@@ -219,7 +219,8 @@
         window.edmmsBaseUrl = '{{ rtrim(url('/'), '/') }}';
         window.edmmsServerUrl = window.edmmsBaseUrl;
         window.edmmsCurrentRole = '{{ $currentRole }}';
-        window.agentScriptPath = @json(base_path('agent' . DIRECTORY_SEPARATOR . 'agent.py'));
+        window.agentPythonExe = @json(config('edmms.agent.python_exe'));
+        window.agentScriptPath = @json(config('edmms.agent.script_path'));
         window.agentMasterKey = @json(config('edmms.agent_master_key'));
     </script>
     <script src="{{ asset('assets/js/app.js') }}"></script>
