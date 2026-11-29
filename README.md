@@ -224,13 +224,6 @@ php artisan screenshots:prune --dry-run
 # Hapus seluruh screenshot dan reset tabel device_screenshots
 php artisan screenshots:prune
 ```
-
-## Update Aplikasi di VPS
-
-```bash
-cd /var/www/SIMON-PC && git pull origin main && php artisan migrate --force
-```
-
 ---
 
 ## Contributors
