@@ -60,6 +60,21 @@
         return '<span class="badge bg-secondary">Offline</span>';
     }
 
+    function renderBatteryHtml(batteryText) {
+        if (!batteryText || batteryText === '-') {
+            return '-';
+        }
+        const match = String(batteryText).match(/-?\d+(\.\d+)?/);
+        if (!match) {
+            return escapeHtml(batteryText);
+        }
+        const pct = parseFloat(match[0]);
+        if (Number.isFinite(pct) && pct <= 20) {
+            return `<span class="text-danger fw-semibold">${escapeHtml(batteryText)} (Rendah)</span>`;
+        }
+        return escapeHtml(batteryText);
+    }
+
     function loadMonitoringSummary() {
         const url = `${baseUrl}/ajax/monitoring?action=summary`;
         fetchJson(url)
@@ -192,7 +207,7 @@
             </div>
             <div class="col-6 col-md-4">
                 <div class="fw-bold">Battery</div>
-                <div>${escapeHtml(details.battery || '-')}</div>
+                <div>${renderBatteryHtml(details.battery)}</div>
             </div>
         `;
 
@@ -205,8 +220,10 @@
         image.src = '';
         image.alt = `Screenshot ${hostname}`;
 
-        const modal = new bootstrap.Modal(document.getElementById('screenshotModal'));
+        const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('screenshotModal'));
         modal.show();
+
+        const capturedText = data.captured_at ? `${formatDateTime(data.captured_at)} WIB` : '-';
 
         if (!screenshotUrl) {
             container.innerHTML = '<div class="text-muted">Screenshot tidak tersedia untuk device ini.</div>';
@@ -216,7 +233,7 @@
 
         image.onload = function () {
             image.style.display = '';
-            caption.textContent = `Device: ${hostname} · Captured at: ${data.captured_at || '-'}.`;
+            caption.textContent = `Device: ${hostname} · Captured at: ${capturedText}.`;
         };
 
         image.onerror = function () {
@@ -236,7 +253,7 @@
 
             container.appendChild(message);
             container.appendChild(link);
-            caption.textContent = `Device: ${hostname} · Captured at: ${data.captured_at || '-'}.`;
+            caption.textContent = `Device: ${hostname} · Captured at: ${capturedText}.`;
         };
 
         image.src = screenshotUrl;
