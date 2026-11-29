@@ -116,8 +116,7 @@
                         </div>
                         <div class="col-md-6 device-basic-field">
                             <label class="form-label">Server / Agent URL</label>
-                            <input type="url" name="server_url" class="form-control"
-                                placeholder="https://mashudicloud.me/agent/">
+                            <input type="url" name="server_url" class="form-control">
                         </div>
                         <div class="col-md-6 device-advanced-field">
                             <label class="form-label">Public IP</label>
