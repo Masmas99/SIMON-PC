@@ -223,6 +223,12 @@ php artisan screenshots:prune --dry-run
 php artisan screenshots:prune
 ```
 
+## Update Aplikasi di VPS
+
+```bash
+cd /var/www/SIMON-PC && git pull origin main && php artisan migrate --force
+```
+
 ---
 
 <p align="center">
