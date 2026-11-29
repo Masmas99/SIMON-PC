@@ -86,6 +86,21 @@ class AgentController extends Controller
             $isNew = true;
         }
 
+        if (
+            isset($data['latitude'], $data['longitude'])
+            && is_numeric($data['latitude'])
+            && is_numeric($data['longitude'])
+        ) {
+            GeoLocationService::applyAgentCoordinates(
+                $device,
+                (float) $data['latitude'],
+                (float) $data['longitude'],
+                isset($data['location_label']) ? (string) $data['location_label'] : null
+            );
+        } else {
+            GeoLocationService::syncDeviceLocation($device);
+        }
+
         ActivityLog::record(null, $device->id, 'agent_register', 'Agent terdaftar/diperbarui: '.$device->hostname, $request->ip());
 
         return $this->ok([

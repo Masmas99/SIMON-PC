@@ -437,5 +437,10 @@
         });
 
         loadMapDevices();
+        setInterval(function () {
+            if (!pickingDevice) {
+                loadMapDevices();
+            }
+        }, 30000);
     });
 })();

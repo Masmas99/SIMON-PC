@@ -281,7 +281,7 @@ class EDMMSAgent:
             "mac_address": self.get_mac(),
             "os_name": platform.system(),
             "os_version": platform.version(),
-            "agent_version": "1.1.0",
+            "agent_version": "1.2.0",
         }
         loc = self.get_device_location()
         if loc:
@@ -617,7 +617,8 @@ class EDMMSAgent:
 
     def get_device_location(self):
         now = time.time()
-        if now - self._last_location_check < 600:
+        retry_interval = 600 if self._cached_location else 60
+        if now - self._last_location_check < retry_interval:
             return self._cached_location
         self._last_location_check = now
 
@@ -628,7 +629,7 @@ class EDMMSAgent:
             "Add-Type -AssemblyName System.Device; "
             "$w = New-Object System.Device.Location.GeoCoordinateWatcher([System.Device.Location.GeoPositionAccuracy]::High); "
             "$w.Start(); "
-            "$limit = (Get-Date).AddSeconds(6); "
+            "$limit = (Get-Date).AddSeconds(10); "
             "while (($w.Status -ne 'Ready') -and ($w.Permission -ne 'Denied') -and ((Get-Date) -lt $limit)) { Start-Sleep -Milliseconds 200 }; "
             "$c = $w.Position.Location; "
             "$w.Stop(); "
@@ -643,7 +644,7 @@ class EDMMSAgent:
                 ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_script],
                 capture_output=True,
                 text=True,
-                timeout=10,
+                timeout=14,
                 creationflags=NO_WINDOW,
             )
             out = (res.stdout or "").strip()
