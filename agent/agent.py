@@ -137,6 +137,7 @@ class EDMMSAgent:
 
 
         self.last_time=time.time()
+        self._cached_public_ip = None
 
 
 
@@ -279,6 +280,9 @@ class EDMMSAgent:
 
             "ip_address":
             self.get_ip(),
+
+            "public_ip":
+            self.get_public_ip(),
 
             "mac_address":
             self.get_mac(),
@@ -610,6 +614,19 @@ class EDMMSAgent:
         except Exception:
             return None
 
+    def get_public_ip(self):
+        if self._cached_public_ip:
+            return self._cached_public_ip
+        try:
+            with urllib.request.urlopen("https://api.ipify.org", timeout=3) as resp:
+                ip = resp.read().decode().strip()
+                if ip:
+                    self._cached_public_ip = ip
+                    return ip
+        except Exception:
+            pass
+        return None
+
     def send_wol_magic_packet(self, mac_address):
         cleaned = str(mac_address or "").replace(":", "").replace("-", "").replace(".", "").strip()
         if len(cleaned) != 12:
@@ -708,7 +725,15 @@ class EDMMSAgent:
 
             "bios_version":
 
-            self.get_bios()
+            self.get_bios(),
+
+            "monitor_info":
+
+            self.get_monitor_info(),
+
+            "printer_info":
+
+            self.get_printer_info()
 
         }
 
@@ -919,6 +944,42 @@ class EDMMSAgent:
 
 
             return None
+
+    def get_monitor_info(self):
+        try:
+            if platform.system() == "Windows":
+                ps = (
+                    "$m = Get-CimInstance Win32_DesktopMonitor | Select-Object -ExpandProperty Name | Where-Object { $_ }; "
+                    "$v = Get-CimInstance Win32_VideoController | Where-Object { $_.CurrentHorizontalResolution } | Select-Object -First 1; "
+                    "$res = if ($v) { \"$($v.CurrentHorizontalResolution)x$($v.CurrentVerticalResolution)\" } else { '' }; "
+                    "$names = ($m | Select-Object -Unique) -join ', '; "
+                    "if ($names -and $res) { \"$names ($res)\" } elseif ($names) { $names } else { $res }"
+                )
+                result = subprocess.check_output(
+                    ["powershell", "-NoProfile", "-Command", ps],
+                    text=True,
+                    creationflags=NO_WINDOW,
+                )
+                val = result.strip()
+                return val[:255] if val else None
+        except Exception:
+            return None
+        return None
+
+    def get_printer_info(self):
+        try:
+            if platform.system() == "Windows":
+                ps = "(Get-CimInstance Win32_Printer | Select-Object -ExpandProperty Name | Where-Object { $_ } | Select-Object -Unique) -join ', '"
+                result = subprocess.check_output(
+                    ["powershell", "-NoProfile", "-Command", ps],
+                    text=True,
+                    creationflags=NO_WINDOW,
+                )
+                val = result.strip()
+                return val[:255] if val else None
+        except Exception:
+            return None
+        return None
 
 
 

@@ -47,7 +47,7 @@ class AgentController extends Controller
                 'computer_name' => $data['computer_name'] ?? $data['hostname'] ?? $device->computer_name,
                 'mac_address' => $data['mac_address'] ?? $device->mac_address,
                 'ip_address' => $data['ip_address'] ?? $request->ip(),
-                'public_ip' => $data['public_ip'] ?? $device->public_ip,
+                'public_ip' => $data['public_ip'] ?? $request->ip() ?? $device->public_ip,
                 'os_name' => $data['os_name'] ?? $device->os_name,
                 'os_version' => $data['os_version'] ?? $device->os_version,
                 'os_build' => $data['os_build'] ?? $device->os_build,
@@ -400,6 +400,10 @@ class AgentController extends Controller
 
         if (empty($updates['ip_address']) && $ip) {
             $updates['ip_address'] = $ip;
+        }
+
+        if (empty($updates['public_ip']) && $ip) {
+            $updates['public_ip'] = $ip;
         }
 
         $device->update($updates);
