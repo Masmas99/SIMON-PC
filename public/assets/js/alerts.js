@@ -71,10 +71,10 @@
     }
 
     function renderActionButton(row) {
-        if (row.is_resolved === '1' || row.is_resolved === 1) {
+        if (row.is_resolved === true || row.is_resolved === '1' || row.is_resolved === 1) {
             return '<span class="text-muted">Selesai</span>';
         }
-        return `<button class="btn btn-sm btn-success resolveAlertBtn" data-alert-id="${escapeHtml(row.id)}">Selesaikan</button>`;
+        return `<button type="button" class="btn-clay-action btn-edit resolveAlertBtn" data-alert-id="${escapeHtml(row.id)}"><i class="bi bi-check2-circle"></i> Selesaikan</button>`;
     }
 
     function loadAlerts() {
@@ -114,11 +114,24 @@
             resolveAlert(alertId)
                 .then(() => {
                     loadAlerts();
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire({
+                            toast: true,
+                            position: 'top-end',
+                            icon: 'success',
+                            title: 'Alert berhasil diselesaikan',
+                            showConfirmButton: false,
+                            timer: 2000,
+                        });
+                    }
                 })
                 .catch((error) => {
                     console.error('Gagal menyelesaikan alert:', error.message);
                     button.disabled = false;
-                    button.textContent = 'Selesaikan';
+                    button.innerHTML = '<i class="bi bi-check2-circle"></i> Selesaikan';
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire({ icon: 'error', title: 'Gagal', text: error.message });
+                    }
                 });
         });
     }

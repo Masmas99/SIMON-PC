@@ -75,25 +75,20 @@ class AlertService
 
         foreach ($staleDevices as $device) {
             $device->update(['status' => 'offline']);
-            ActivityLog::record(
-                null,
-                $device->id,
-                'device_offline',
-                "Device '{$device->hostname}' terdeteksi offline (tidak ada heartbeat)."
-            );
-        }
 
-        $offlineDevices = Device::where('is_active', true)
-            ->where('status', 'offline')
-            ->get(['id', 'hostname', 'last_seen_at']);
-
-        foreach ($offlineDevices as $device) {
             $message = $device->last_seen_at
                 ? 'Device terakhir terlihat pada '.$device->last_seen_at->format('Y-m-d H:i:s').'.'
                 : "Device tidak merespon lebih dari {$thresholdSeconds} detik.";
 
             self::upsertActiveAlert($device->id, 'device_offline', $message, 'critical');
             self::upsertActiveAlert($device->id, 'agent_offline', $message, 'critical');
+
+            ActivityLog::record(
+                null,
+                $device->id,
+                'device_offline',
+                "Device '{$device->hostname}' terdeteksi offline (tidak ada heartbeat)."
+            );
         }
 
         return $staleDevices->count();
