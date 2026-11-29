@@ -28,4 +28,5 @@ Thumbs.db
 /public/assets/uploads/screenshots/*
 !/public/assets/uploads/screenshots/.gitkeep
 /agent/__pycache__/
+*.pyc
 /agent/screenshots/
