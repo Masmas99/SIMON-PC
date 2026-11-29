@@ -1,0 +1,414 @@
+/* =====================================================================
+   assets/css/monitoring.css
+   Styling khusus halaman monitoring device: Claymorphism (Responsive & Stable)
+   ===================================================================== */
+
+/* Monitoring Page Header */
+.page-heading {
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--clay-text-main, #2d3748);
+    font-weight: 800;
+}
+
+/* ==========================================
+   1. MONITOR CARDS (CLAYMORPHISM STYLE)
+   ========================================== */
+.monitor-card {
+    background: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    border-radius: 24px;
+    box-shadow:
+        12px 12px 24px rgba(166, 180, 200, 0.35),
+        -12px -12px 24px #ffffff,
+        inset 3px 3px 6px rgba(255, 255, 255, 0.9),
+        inset -3px -3px 6px rgba(166, 180, 200, 0.15);
+    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    margin-bottom: 1rem;
+}
+
+.monitor-card:hover {
+    transform: translateY(-4px);
+    box-shadow:
+        16px 16px 30px rgba(166, 180, 200, 0.45),
+        -16px -16px 30px #ffffff,
+        inset 3px 3px 6px rgba(255, 255, 255, 1),
+        inset -3px -3px 6px rgba(166, 180, 200, 0.1);
+}
+
+.monitor-card .stat-label {
+    color: #718096;
+    font-weight: 700;
+    font-size: 0.85rem;
+}
+
+.monitor-card .stat-value {
+    color: #2d3748;
+    font-weight: 800;
+    word-break: break-word;
+}
+
+/* Monitoring Chart Card */
+.monitor-chart-card {
+    min-height: 360px;
+    background: #ffffff;
+    border-radius: 28px;
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    box-shadow:
+        12px 12px 24px rgba(166, 180, 200, 0.35),
+        -12px -12px 24px #ffffff;
+    width: 100%;
+}
+
+.monitor-chart-card .card-body {
+    padding: 1.75rem;
+    position: relative;
+    width: 100%;
+}
+
+/* ==========================================
+   2. CLAYMORPHIC TABLE STYLING
+   ========================================== */
+/* Responsive Wrapper untuk Tabel */
+.table-responsive-clay {
+    width: 100%;
+    overflow-x: auto;
+    border-radius: 20px;
+    box-shadow:
+        8px 8px 18px rgba(166, 180, 200, 0.25),
+        -8px -8px 18px #ffffff;
+    background: #ffffff;
+    -webkit-overflow-scrolling: touch;
+}
+
+#monitoringTable,
+#historyTable {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    border: none !important;
+    background: #ffffff;
+    margin: 0;
+}
+
+#monitoringTable thead th,
+#historyTable thead th {
+    background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
+    color: #ffffff;
+    border: none;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-size: 0.82rem;
+    font-weight: 700;
+    padding: 1.1rem 1rem;
+    white-space: nowrap;
+}
+
+#monitoringTable tbody td,
+#historyTable tbody td {
+    vertical-align: middle;
+    border-top: 1px solid #eef2f7;
+    border-bottom: none;
+    padding: 1rem;
+    color: #2d3748;
+    font-weight: 600;
+    transition: background 0.2s ease;
+    white-space: nowrap;
+}
+
+#monitoringTable tbody tr:hover,
+#historyTable tbody tr:hover {
+    background-color: #f1f5f9;
+}
+
+#monitoringTable tbody tr:last-child td,
+#historyTable tbody tr:last-child td {
+    border-bottom: none;
+}
+
+/* ==========================================
+   3. BADGE STYLING (CLAY PILLS)
+   ========================================== */
+.badge-status-online,
+.badge-status-offline {
+    padding: 0.4em 0.85em;
+    font-weight: 700;
+    border-radius: 20px;
+    letter-spacing: 0.03em;
+    display: inline-block;
+    white-space: nowrap;
+}
+
+.badge-status-online {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    color: #ffffff;
+    box-shadow:
+        3px 3px 8px rgba(16, 185, 129, 0.3),
+        inset 1px 1px 2px rgba(255, 255, 255, 0.6);
+}
+
+.badge-status-offline {
+    background: linear-gradient(135deg, #94a3b8 0%, #64748b 100%);
+    color: #ffffff;
+    box-shadow:
+        3px 3px 8px rgba(100, 116, 139, 0.25),
+        inset 1px 1px 2px rgba(255, 255, 255, 0.6);
+}
+
+/* ==========================================
+   4. FORM INPUTS & BUTTONS
+   ========================================== */
+#historyFilterForm .form-label {
+    color: #2d3748;
+    font-weight: 700;
+    font-size: 0.875rem;
+}
+
+/* Claymorphic Input & Select */
+#historyFilterForm .form-control,
+#historyFilterForm .form-select {
+    width: 100%;
+    border: 1px solid rgba(255, 255, 255, 0.8) !important;
+    border-radius: 16px;
+    background-color: #eef2f7;
+    padding: 0.65rem 1rem;
+    color: #2d3748;
+    font-weight: 600;
+    box-shadow:
+        inset 3px 3px 6px rgba(166, 180, 200, 0.35),
+        inset -3px -3px 6px #ffffff;
+    transition: all 0.2s ease;
+}
+
+#historyFilterForm .form-control:focus,
+#historyFilterForm .form-select:focus {
+    outline: none;
+    background-color: #ffffff;
+    box-shadow:
+        0 0 0 3px rgba(59, 130, 246, 0.25),
+        inset 2px 2px 4px rgba(166, 180, 200, 0.2);
+}
+
+/* Claymorphic Buttons */
+#refreshHistoryBtn,
+#refreshMonitoringBtn {
+    min-width: 140px;
+    border: none;
+    border-radius: 20px;
+    background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
+    color: #ffffff;
+    font-weight: 700;
+    padding: 0.65rem 1.25rem;
+    box-shadow:
+        6px 6px 14px rgba(37, 99, 235, 0.35),
+        -3px -3px 8px #ffffff,
+        inset 2px 2px 4px rgba(255, 255, 255, 0.5),
+        inset -2px -2px 4px rgba(0, 0, 0, 0.15);
+    transition: all 0.2s ease;
+    cursor: pointer;
+}
+
+#refreshHistoryBtn:hover,
+#refreshMonitoringBtn:hover {
+    transform: translateY(-2px);
+    box-shadow:
+        8px 8px 18px rgba(37, 99, 235, 0.45),
+        -4px -4px 10px #ffffff,
+        inset 2px 2px 4px rgba(255, 255, 255, 0.6);
+}
+
+#refreshHistoryBtn:active,
+#refreshMonitoringBtn:active {
+    transform: translateY(1px);
+    box-shadow:
+        inset 3px 3px 6px rgba(0, 0, 0, 0.2),
+        inset -3px -3px 6px rgba(255, 255, 255, 0.3);
+}
+
+.monitoring-card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1.25rem;
+}
+
+.monitor-device-card {
+    background: #ffffff;
+    border-radius: 24px;
+    overflow: hidden;
+    box-shadow:
+        12px 12px 30px rgba(15, 23, 42, 0.06),
+        -8px -8px 24px rgba(255, 255, 255, 0.9);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.monitor-device-card:hover {
+    transform: translateY(-3px);
+    box-shadow:
+        16px 16px 40px rgba(15, 23, 42, 0.1),
+        -10px -10px 28px rgba(255, 255, 255, 0.95);
+}
+
+.monitor-device-banner {
+    position: relative;
+    min-height: 160px;
+    background: linear-gradient(180deg, rgba(37, 99, 235, 0.08), rgba(59, 130, 246, 0.14));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+#screenshotPreviewContainer {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+#screenshotPreviewContainer img {
+    width: auto !important;
+    max-width: 100%;
+    max-height: 70vh;
+    height: auto;
+    object-fit: contain;
+    display: inline-block;
+    margin: 0 auto;
+    transform: none !important;
+    image-orientation: from-image;
+}
+
+.monitor-device-thumb {
+    width: 100%;
+    max-height: 100%;
+    height: auto;
+    object-fit: contain;
+    display: block;
+    margin: 0 auto;
+}
+
+.monitor-device-thumb.placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #64748b;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    min-height: 160px;
+    background: #f8fafc;
+}
+
+.monitor-device-body {
+    padding: 1.25rem;
+}
+
+.monitor-device-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.75rem;
+    align-items: center;
+    margin-bottom: 1rem;
+}
+
+.monitor-device-title {
+    color: #111827;
+    font-size: 1rem;
+    font-weight: 800;
+}
+
+.monitor-device-badge {
+    margin-left: auto;
+}
+
+.monitor-device-info {
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-bottom: 1.25rem;
+}
+
+.monitor-device-info div {
+    background: #f8fafc;
+    border-radius: 16px;
+    padding: 0.85rem 0.95rem;
+    color: #334155;
+}
+
+.monitor-device-info span {
+    display: block;
+    font-size: 0.77rem;
+    color: #64748b;
+    margin-bottom: 0.35rem;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+}
+
+.monitor-device-info strong {
+    font-size: 0.95rem;
+    color: #0f172a;
+}
+
+.monitor-device-card .btn-device-detail {
+    width: 100%;
+    border-radius: 18px;
+    padding: 0.7rem 1rem;
+    font-weight: 700;
+}
+
+@media (max-width: 767.98px) {
+    .monitor-device-info {
+        grid-template-columns: 1fr;
+    }
+}
+
+#screenshotPreviewContainer img {
+    max-height: 70vh;
+    object-fit: contain;
+}
+
+/* ==========================================
+   5. RESPONSIVE BREAKPOINTS (MOBILE & TABLET)
+   ========================================== */
+@media (max-width: 991.98px) {
+    .monitor-card {
+        border-radius: 20px;
+    }
+
+    .monitor-chart-card {
+        min-height: 300px;
+        border-radius: 22px;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .monitor-chart-card .card-body {
+        padding: 1.1rem;
+    }
+
+    #refreshMonitoringBtn,
+    #refreshHistoryBtn {
+        width: 100%;
+        margin-top: 0.5rem;
+    }
+
+    #monitoringTable thead th,
+    #historyTable thead th {
+        font-size: 0.75rem;
+        padding: 0.85rem 0.75rem;
+    }
+
+    #monitoringTable tbody td,
+    #historyTable tbody td {
+        font-size: 0.85rem;
+        padding: 0.75rem;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .monitor-card .stat-label {
+        font-size: 0.78rem;
+    }
+
+    .monitor-card .stat-value {
+        font-size: 1.5rem;
+    }
+}

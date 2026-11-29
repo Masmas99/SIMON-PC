@@ -1,0 +1,116 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class EdmmsMigrationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed();
+    }
+
+    public function test_login_page_and_auth_redirect(): void
+    {
+        $this->get('/')->assertRedirect('/login');
+        $this->get('/login')->assertOk()->assertSee('Welcome back');
+        $this->get('/dashboard')->assertRedirect('/login');
+    }
+
+    public function test_super_admin_can_access_all_edmms_pages(): void
+    {
+        $admin = User::with('role')->where('username', 'mashudi')->firstOrFail();
+
+        $pages = [
+            '/dashboard',
+            '/devices',
+            '/monitoring/realtime',
+            '/monitoring/history',
+            '/hardware',
+            '/software',
+            '/commands',
+            '/alerts',
+            '/reports',
+            '/divisions',
+            '/employees',
+            '/users',
+            '/settings',
+        ];
+
+        foreach ($pages as $url) {
+            $this->actingAs($admin)->get($url)->assertOk();
+        }
+    }
+
+    public function test_ajax_dashboard_and_master_endpoints_work(): void
+    {
+        $admin = User::with('role')->where('username', 'mashudi')->firstOrFail();
+
+        $this->actingAs($admin)
+            ->getJson('/ajax/dashboard?action=stats')
+            ->assertOk()
+            ->assertJson(['success' => true]);
+
+        $this->actingAs($admin)
+            ->postJson('/ajax/master?action=create_division', [
+                'name' => 'IT Support',
+                'description' => 'Divisi IT',
+            ])
+            ->assertOk()
+            ->assertJson(['success' => true]);
+    }
+
+    public function test_restful_agent_api_flow(): void
+    {
+        $key = (string) config('edmms.agent_master_key');
+
+        $this->postJson('/api/agent/register', ['hostname' => 'PC-TEST'])
+            ->assertStatus(401);
+
+        $register = $this->withHeader('X-API-KEY', $key)
+            ->postJson('/api/agent/register', [
+                'hostname' => 'PC-LAB-01',
+                'os_name' => 'Windows',
+                'agent_version' => '1.1.0',
+            ])
+            ->assertOk()
+            ->assertJson(['success' => true]);
+
+        $uuid = $register->json('data.agent_uuid');
+        $token = $register->json('data.api_token');
+
+        $this->withHeader('X-API-KEY', $key)
+            ->postJson('/api/agent/heartbeat', [
+                'agent_uuid' => $uuid,
+                'api_token' => $token,
+            ])
+            ->assertOk()
+            ->assertJson(['success' => true]);
+
+        $this->withHeader('X-API-KEY', $key)
+            ->postJson('/api/agent/status', [
+                'agent_uuid' => $uuid,
+                'api_token' => $token,
+                'cpu_usage' => 35.5,
+                'ram_usage' => 52.0,
+                'disk_usage' => 41.2,
+                'uptime_seconds' => 3600,
+            ])
+            ->assertOk()
+            ->assertJson(['success' => true]);
+
+        $this->withHeader('X-API-KEY', $key)
+            ->postJson('/api/agent/commands/pending', [
+                'agent_uuid' => $uuid,
+                'api_token' => $token,
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.command', null);
+    }
+}

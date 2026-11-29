@@ -1,0 +1,1742 @@
+
+"""
+EDMMS Endpoint Agent v1.1
+
+Feature:
+- Auto Register
+- Heartbeat
+- CPU RAM Disk Monitoring
+- Network Monitoring
+- Hardware Inventory
+- Process Monitoring
+- Screenshot
+- Remote Command
+- Auto Reconnect
+"""
+
+
+import os
+import sys
+import json
+import time
+import base64
+import socket
+import platform
+import subprocess
+import urllib.request
+import urllib.parse
+import urllib.error
+import logging
+
+
+from dataclasses import dataclass
+
+
+try:
+    import psutil
+
+except ImportError:
+
+    print(
+        "Install dependency:"
+    )
+
+    print(
+        "pip install psutil pillow pyautogui"
+    )
+
+    sys.exit(1)
+
+
+
+
+# ==========================================
+# LOGGING
+# ==========================================
+
+
+logging.basicConfig(
+
+    filename="agent.log",
+
+    level=logging.INFO,
+
+    format=
+    "%(asctime)s | %(levelname)s | %(message)s"
+
+)
+
+
+
+# ==========================================
+# CONFIG
+# ==========================================
+
+
+@dataclass
+class AgentConfig:
+
+
+    server_url:str
+
+    master_key:str
+
+    agent_uuid:str
+
+    api_token:str
+
+
+    interval:int=5
+
+    screenshot_interval:int=5
+
+
+
+
+# ==========================================
+# EDMMS AGENT
+# ==========================================
+
+
+class EDMMSAgent:
+
+
+
+    def __init__(self,config):
+
+
+        self.config=config
+
+
+        self.endpoint = (
+            config.server_url.rstrip("/")
+            + "/api/agent"
+        )
+
+        self.action_routes = {
+            "register": "/register",
+            "heartbeat": "/heartbeat",
+            "send_status": "/status",
+            "upload_hardware": "/hardware",
+            "upload_software": "/software",
+            "upload_process": "/processes",
+            "upload_screenshot": "/screenshot",
+            "get_command": "/commands/pending",
+            "send_result": "/commands/result",
+        }
+
+
+
+        self.last_net = (
+            psutil.net_io_counters()
+        )
+
+
+        self.last_time=time.time()
+
+
+
+
+
+    # ======================================
+    # HTTP REQUEST
+    # ======================================
+
+
+    def request(
+        self,
+        action,
+        data
+    ):
+
+
+        route = self.action_routes.get(action, "/" + urllib.parse.quote(action))
+        url = self.endpoint + route
+
+
+
+        body=json.dumps(
+            data
+        ).encode()
+
+
+
+        headers={
+
+
+            "Content-Type":
+            "application/json",
+
+
+            "X-API-KEY":
+            self.config.master_key
+
+
+        }
+
+
+
+
+        req=urllib.request.Request(
+
+            url,
+
+            data=body,
+
+            headers=headers,
+
+            method="POST"
+
+        )
+
+
+
+        try:
+
+
+            with urllib.request.urlopen(
+
+                req,
+
+                timeout=30
+
+            ) as response:
+
+
+                result=json.loads(
+
+                    response.read()
+                    .decode()
+
+                )
+
+
+
+                if not result.get(
+                    "success",
+                    False
+                ):
+
+                    raise Exception(
+
+                        result.get(
+                            "message",
+                            "API Error"
+                        )
+
+                    )
+
+
+
+                return result
+
+
+
+        except urllib.error.URLError as e:
+
+
+            raise Exception(
+
+                f"Server tidak tersedia : {e}"
+
+            )
+
+
+
+
+
+
+    # ======================================
+    # IDENTITY
+    # ======================================
+
+
+    def identity(self):
+
+
+        return {
+
+
+            "agent_uuid":
+            self.config.agent_uuid,
+
+
+            "api_token":
+            self.config.api_token,
+
+
+            "hostname":
+            socket.gethostname(),
+
+
+            "computer_name":
+            socket.gethostname(),
+
+
+            "ip_address":
+            self.get_ip(),
+
+
+            "os_name":
+            platform.system(),
+
+
+            "os_version":
+            platform.version(),
+
+
+            "agent_version":
+            "1.1.0"
+
+
+        }
+
+
+
+
+
+    # ======================================
+    # REGISTER
+    # ======================================
+
+
+    def register(self):
+
+
+        result=self.request(
+
+            "register",
+
+            self.identity()
+
+        )
+
+
+        logging.info(
+
+            f"REGISTER {result}"
+
+        )
+
+
+        return result
+
+
+
+
+
+    # ======================================
+    # HEARTBEAT
+    # ======================================
+
+
+    def heartbeat(self):
+
+
+        result=self.request(
+
+            "heartbeat",
+
+            self.identity()
+
+        )
+
+
+        logging.info(
+
+            "Heartbeat OK"
+
+        )
+
+
+        return result
+
+
+
+
+
+    # ======================================
+    # STATUS
+    # ======================================
+
+
+    def send_status(self):
+
+
+        data=self.identity()
+
+
+        data.update(
+
+            self.metrics()
+
+        )
+
+
+        result=self.request(
+
+            "send_status",
+
+            data
+
+        )
+
+
+        logging.info(
+
+            "Status sent"
+
+        )
+
+
+        return result
+
+
+
+
+
+    # ======================================
+    # METRICS
+    # ======================================
+
+
+    def metrics(self):
+
+
+        cpu=psutil.cpu_percent(
+            interval=1
+        )
+
+
+        ram=psutil.virtual_memory()
+
+
+        disk=psutil.disk_usage("/")
+
+
+        battery=(
+            psutil.sensors_battery()
+        )
+
+
+        upload,download=(
+
+            self.network_speed()
+
+        )
+
+
+
+        return {
+
+
+            "cpu_usage":
+            round(cpu,2),
+
+
+
+            "ram_usage":
+            round(ram.percent,2),
+
+
+
+            "disk_usage":
+            round(disk.percent,2),
+
+
+
+            "network_upload_kbps":
+            upload,
+
+
+
+            "network_download_kbps":
+            download,
+
+
+
+            "battery_percent":
+
+            battery.percent
+            if battery
+            else None,
+
+
+
+            "uptime_seconds":
+
+            int(
+                time.time()
+                -
+                psutil.boot_time()
+            )
+
+        }
+
+
+
+
+
+
+    # ======================================
+    # NETWORK SPEED FIX
+    # ======================================
+
+
+    def network_speed(self):
+
+
+        now=time.time()
+
+
+        current=psutil.net_io_counters()
+
+
+
+        elapsed=max(
+
+            now-self.last_time,
+
+            1
+
+        )
+
+
+
+        upload=(
+
+            current.bytes_sent
+
+            -
+            self.last_net.bytes_sent
+
+        )
+
+
+
+        download=(
+
+            current.bytes_recv
+
+            -
+            self.last_net.bytes_recv
+
+        )
+
+
+
+        self.last_net=current
+
+        self.last_time=now
+
+
+
+
+        return (
+
+            round(
+                upload/1024/elapsed,
+                2
+            ),
+
+
+            round(
+                download/1024/elapsed,
+                2
+            )
+
+        )
+
+
+
+
+
+    # ======================================
+    # IP ADDRESS
+    # ======================================
+
+
+    def get_ip(self):
+
+
+        try:
+
+
+            s=socket.socket(
+
+                socket.AF_INET,
+
+                socket.SOCK_DGRAM
+
+            )
+
+
+            s.connect(
+
+                (
+                    "8.8.8.8",
+                    80
+                )
+
+            )
+
+
+            ip=s.getsockname()[0]
+
+
+            s.close()
+
+
+            return ip
+
+
+
+        except:
+
+
+            return "127.0.0.1"
+            # ======================================
+    # HARDWARE INFORMATION
+    # ======================================
+
+
+    def upload_hardware(self):
+
+
+        hardware={
+
+
+            "cpu_model":
+            platform.processor(),
+
+
+
+            "cpu_cores":
+            psutil.cpu_count(
+                logical=False
+            ),
+
+
+
+            "cpu_threads":
+            psutil.cpu_count(
+                logical=True
+            ),
+
+
+
+            "ram_total_mb":
+
+            int(
+
+                psutil.virtual_memory()
+                .total
+
+                /
+
+                1024
+
+                /
+
+                1024
+
+            ),
+
+
+
+            "disk_total_gb":
+
+            round(
+
+                psutil.disk_usage("/")
+                .total
+
+                /
+
+                1024
+
+                /
+
+                1024
+
+                /
+
+                1024,
+
+                2
+
+            ),
+
+
+
+            "gpu_model":
+
+            self.get_gpu(),
+
+
+
+            "motherboard":
+
+            self.get_motherboard(),
+
+
+
+            "bios_version":
+
+            self.get_bios()
+
+        }
+
+
+
+        data=self.identity()
+
+
+        data["hardware"]=hardware
+
+
+
+        result=self.request(
+
+            "upload_hardware",
+
+            data
+
+        )
+
+
+        logging.info(
+
+            "Hardware uploaded"
+
+        )
+
+
+        return result
+
+
+
+
+
+
+
+    # ======================================
+    # GPU DETECTION
+    # ======================================
+
+
+    def get_gpu(self):
+
+
+        try:
+
+
+            if platform.system()=="Windows":
+
+
+                result=subprocess.check_output(
+
+                    [
+
+                        "powershell",
+
+                        "-Command",
+
+                        "Get-CimInstance Win32_VideoController | Select -Expand Name"
+
+                    ],
+
+                    text=True
+
+                )
+
+
+                return result.strip()
+
+
+
+            else:
+
+
+                result=subprocess.check_output(
+
+                    [
+
+                        "lspci"
+
+                    ],
+
+                    text=True
+
+                )
+
+
+                for line in result.splitlines():
+
+
+                    if (
+                        "VGA"
+                        in line
+                        or
+                        "3D"
+                        in line
+                    ):
+
+                        return line.strip()
+
+
+
+        except Exception:
+
+
+            return None
+
+
+
+
+
+
+
+    # ======================================
+    # MOTHERBOARD
+    # ======================================
+
+
+    def get_motherboard(self):
+
+
+        try:
+
+
+            if platform.system()=="Windows":
+
+
+                result=subprocess.check_output(
+
+                    [
+
+                        "powershell",
+
+                        "-Command",
+
+                        "Get-CimInstance Win32_BaseBoard | Select -Expand Product"
+
+                    ],
+
+                    text=True
+
+                )
+
+
+                return result.strip()
+
+
+
+        except:
+
+
+            return None
+
+
+
+
+
+
+
+    # ======================================
+    # BIOS
+    # ======================================
+
+
+    def get_bios(self):
+
+
+        try:
+
+
+            if platform.system()=="Windows":
+
+
+                result=subprocess.check_output(
+
+                    [
+
+                        "powershell",
+
+                        "-Command",
+
+                        "Get-CimInstance Win32_BIOS | Select -Expand SMBIOSBIOSVersion"
+
+                    ],
+
+                    text=True
+
+                )
+
+
+                return result.strip()
+
+
+
+        except:
+
+
+            return None
+
+
+
+
+
+
+
+
+    # ======================================
+    # PROCESS MONITORING
+    # ======================================
+
+
+    def upload_process(self):
+
+
+        processes=[]
+
+
+
+        for p in psutil.process_iter(
+
+            [
+
+                "pid",
+
+                "name",
+
+                "cpu_percent",
+
+                "memory_info"
+
+            ]
+
+        ):
+
+
+            try:
+
+
+                info=p.info
+
+
+
+                processes.append({
+
+
+                    "pid":
+
+                    info["pid"],
+
+
+
+                    "name":
+
+                    info["name"],
+
+
+
+                    "cpu_percent":
+
+                    round(
+
+                        info["cpu_percent"]
+                        or 0,
+
+                        2
+
+                    ),
+
+
+
+                    "ram_mb":
+
+                    int(
+
+                        info["memory_info"]
+                        .rss
+
+                        /
+
+                        1024
+
+                        /
+
+                        1024
+
+                    )
+
+                })
+
+
+
+            except (
+
+                psutil.NoSuchProcess,
+
+                psutil.AccessDenied
+
+            ):
+
+
+                continue
+
+
+
+
+
+        processes=sorted(
+
+            processes,
+
+            key=lambda x:
+
+            x["cpu_percent"],
+
+            reverse=True
+
+        )[:20]
+
+
+
+
+
+        data=self.identity()
+
+
+        data["processes"]=processes
+
+
+
+        result=self.request(
+
+            "upload_process",
+
+            data
+
+        )
+
+
+
+        logging.info(
+
+            "Process uploaded"
+
+        )
+
+
+        return result
+
+
+
+
+
+
+
+    # ======================================
+    # SCREENSHOT
+    # ======================================
+
+
+    def take_screenshot(self):
+
+        try:
+            import pyautogui
+        except Exception:
+            try:
+                subprocess.check_call([
+                    sys.executable,
+                    "-m",
+                    "pip",
+                    "install",
+                    "pyautogui"
+                ])
+                import pyautogui
+            except Exception as exc:
+                logging.warning("pyautogui unavailable: %s", exc)
+                pyautogui = None
+
+        if platform.system() == "Linux":
+            if not os.environ.get("DISPLAY"):
+                logging.warning("No display found")
+                return None
+
+        folder = "screenshots"
+        os.makedirs(folder, exist_ok=True)
+
+        filename = folder + "/screen_" + str(int(time.time())) + ".jpg"
+
+        try:
+            if pyautogui is not None:
+                screenshot = pyautogui.screenshot()
+                screenshot = screenshot.resize((1600, 900))
+                screenshot.save(filename, "JPEG", quality=70, optimize=True)
+                return filename
+        except Exception as exc:
+            logging.warning("pyautogui screenshot failed: %s", exc)
+
+        try:
+            from PIL import ImageGrab
+        except ImportError:
+            subprocess.check_call([
+                sys.executable,
+                "-m",
+                "pip",
+                "install",
+                "pillow"
+            ])
+            from PIL import ImageGrab
+
+        try:
+            image = ImageGrab.grab(all_screens=True)
+        except TypeError:
+            image = ImageGrab.grab()
+        except Exception as exc:
+            logging.warning("PIL ImageGrab screenshot failed: %s", exc)
+            return None
+
+        image = image.resize((1600, 900))
+        image.save(filename, "JPEG", quality=70, optimize=True)
+        return filename
+    # ======================================
+    # ======================================
+    # UPLOAD SCREENSHOT
+    # ======================================
+
+    def upload_screenshot(self):
+
+        try:
+
+            file = self.take_screenshot()
+
+            if not file:
+
+                logging.warning(
+
+                    "Screenshot capture failed or unavailable; skipping screenshot upload."
+
+                )
+
+                return None
+
+
+            with open(
+
+                file,
+
+                "rb"
+
+            ) as f:
+
+                encoded = base64.b64encode(
+
+                    f.read()
+
+                ).decode()
+
+
+            data = self.identity()
+
+            data["screenshot_base64"] = encoded
+
+
+            result = self.request(
+
+                "upload_screenshot",
+
+                data
+
+            )
+
+
+            if result:
+
+                logging.info(
+
+                    "Screenshot uploaded"
+
+                )
+
+            else:
+
+                logging.error(
+
+                    "Screenshot upload failed"
+
+                )
+
+
+            try:
+
+                os.remove(file)
+
+            except Exception:
+
+                pass
+
+
+            return result
+
+
+        except Exception:
+
+            logging.exception(
+
+                "UPLOAD SCREENSHOT ERROR"
+
+            )
+
+            return None
+
+
+    # ======================================
+    # REMOTE COMMAND
+    # ======================================
+
+    ALLOWED_COMMANDS = [
+
+        "restart",
+
+        "shutdown",
+
+        "sleep",
+
+        "lock",
+
+        "logoff",
+
+        "message"
+
+    ]
+
+
+    def get_command(self):
+
+        data=self.identity()
+
+
+        result=self.request(
+
+            "get_command",
+
+            data
+
+        )
+
+
+        payload = result.get(
+
+            "data"
+
+        )
+
+        if payload is None:
+
+            return
+
+
+        if isinstance(payload, dict) and "command" in payload:
+
+            command = payload["command"]
+
+        else:
+
+            command = payload
+
+
+        if not isinstance(command, dict):
+
+            return
+
+
+        if command:
+
+            logging.info(
+
+                f"Command received {command}"
+
+            )
+
+
+            self.execute_command(
+
+                command
+
+            )
+
+
+
+    def execute_command(
+            self,
+            command
+    ):
+
+
+        command_type=command.get(
+            "command_type"
+        )
+
+
+        payload=command.get(
+            "payload",
+            ""
+        )
+
+
+        result={}
+
+
+        try:
+
+            if command_type not in self.ALLOWED_COMMANDS:
+
+                raise Exception(
+
+                    "Command tidak diizinkan"
+
+                )
+
+
+            if command_type=="restart":
+
+                if platform.system()=="Windows":
+
+                    subprocess.run(
+
+                        [
+
+                            "shutdown",
+
+                            "/r",
+
+                            "/t",
+
+                            "0"
+
+                        ]
+
+                    )
+
+                else:
+
+                    subprocess.run(
+
+                        [
+
+                            "systemctl",
+
+                            "reboot"
+
+                        ]
+
+                    )
+
+
+            elif command_type=="shutdown":
+
+                if platform.system()=="Windows":
+
+                    subprocess.run(
+
+                        [
+
+                            "shutdown",
+
+                            "/s",
+
+                            "/t",
+
+                            "0"
+
+                        ]
+
+                    )
+
+                else:
+
+                    subprocess.run(
+
+                        [
+
+                            "systemctl",
+
+                            "poweroff"
+
+                        ]
+
+                    )
+
+
+            elif command_type=="sleep":
+
+                if platform.system()=="Windows":
+
+                    subprocess.run(
+
+                        [
+
+                            "rundll32",
+
+                            "powrprof.dll,SetSuspendState",
+
+                            "0,1,0"
+
+                        ]
+
+                    )
+
+                else:
+
+                    subprocess.run(
+
+                        [
+
+                            "systemctl",
+
+                            "suspend"
+
+                        ]
+
+                    )
+
+
+            elif command_type=="lock":
+
+                if platform.system()=="Windows":
+
+                    subprocess.run(
+
+                        [
+
+                            "rundll32",
+
+                            "user32.dll,LockWorkStation"
+
+                        ]
+
+                    )
+
+                else:
+
+                    subprocess.run(
+
+                        [
+
+                            "loginctl",
+
+                            "lock-session"
+
+                        ]
+
+                    )
+
+
+            elif command_type=="logoff":
+
+                if platform.system()=="Windows":
+
+                    subprocess.run(
+
+                        [
+
+                            "shutdown",
+
+                            "/l"
+
+                        ]
+
+                    )
+
+                else:
+
+                    subprocess.run(
+
+                        [
+
+                            "gnome-session-quit",
+
+                            "--logout",
+
+                            "--no-prompt"
+
+                        ]
+
+                    )
+
+
+            elif command_type == "message":
+                popup_script = os.path.join(
+                    os.path.dirname(os.path.abspath(__file__)),
+                    "popup_message.py",
+                )
+                if os.path.isfile(popup_script):
+                    creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if platform.system() == "Windows" else 0
+                    subprocess.Popen(
+                        [sys.executable, popup_script, str(payload or "")],
+                        creationflags=creationflags,
+                    )
+                elif platform.system() == "Windows":
+                    subprocess.run(["msg", "*", str(payload or "")])
+                else:
+                    subprocess.run(["notify-send", "SIMON-PC", str(payload or "")])
+
+
+            result={
+
+                "status":
+
+                "executed",
+
+
+                "message":
+
+                "Command berhasil"
+
+            }
+
+
+        except Exception as e:
+
+            result={
+
+                "status":
+
+                "failed",
+
+
+                "message":
+
+                str(e)
+
+            }
+
+
+        self.send_result(
+
+            command.get("command_id"),
+
+            result["status"],
+
+            result["message"]
+
+        )
+
+
+    # ======================================
+    # SEND COMMAND RESULT
+    # ======================================
+
+    def send_result(
+
+            self,
+
+            command_id,
+
+            status,
+
+            message
+
+    ):
+
+
+        data=self.identity()
+
+
+        data.update({
+
+            "command_id":
+
+            command_id,
+
+
+            "status":
+
+            status,
+
+
+            "result_message":
+
+            message
+
+        })
+
+
+        return self.request(
+
+            "send_result",
+
+            data
+
+        )
+
+# MAIN LOOP
+# ==========================================
+
+
+def main():
+
+
+    if len(sys.argv) < 5:
+
+        print(
+"""
+EDMMS Agent
+
+Usage:
+
+python agent.py SERVER_URL MASTER_KEY UUID TOKEN
+
+
+Example:
+
+python agent.py http://192.168.1.9/edmms KEY UUID TOKEN
+
+"""
+        )
+
+        sys.exit(1)
+
+
+
+    config = AgentConfig(
+
+        server_url=sys.argv[1],
+
+        master_key=sys.argv[2],
+
+        agent_uuid=sys.argv[3],
+
+        api_token=sys.argv[4]
+
+    )
+
+
+
+    agent = EDMMSAgent(config)
+
+
+
+    try:
+
+        result = agent.register()
+
+        if result.get("data"):
+            agent.config.agent_uuid = result["data"]["agent_uuid"]
+            agent.config.api_token = result["data"]["api_token"]
+
+        print("[REGISTER] SUCCESS")
+
+        try:
+            agent.upload_screenshot()
+            print("[SCREENSHOT] INITIAL UPLOAD")
+        except Exception as e:
+            logging.warning("Initial screenshot upload failed: %s", e)
+
+
+    except Exception as e:
+
+        print(
+            "[REGISTER ERROR]",
+            e
+        )
+
+
+
+
+
+    last_hardware = 0
+    last_process = 0
+    last_screen = 0
+
+
+
+
+
+    while True:
+
+
+        try:
+
+
+            print(
+                "[HEARTBEAT]"
+            )
+
+            agent.heartbeat()
+
+
+
+            agent.send_status()
+
+
+
+            agent.get_command()
+
+
+
+            # hardware 1 jam
+
+            if time.time() - last_hardware > 3600:
+
+
+                agent.upload_hardware()
+
+                last_hardware = time.time()
+
+
+
+            # process 1 menit
+
+            if time.time() - last_process > 60:
+
+
+                agent.upload_process()
+
+                last_process = time.time()
+
+
+
+            # screenshot 60 detik
+
+            if time.time() - last_screen > 60:
+
+
+                agent.upload_screenshot()
+
+                last_screen = time.time()
+
+
+
+
+
+        except Exception as e:
+
+
+            print(
+                "[AGENT ERROR]",
+                e
+            )
+
+
+            logging.error(
+                str(e)
+            )
+
+
+
+        time.sleep(
+            config.interval
+        )
+        
+if __name__ == "__main__":
+
+    print(
+        "EDMMS AGENT START"
+    )
+
+    main()

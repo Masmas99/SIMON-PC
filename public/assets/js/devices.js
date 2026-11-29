@@ -1,0 +1,568 @@
+/**
+ * assets/js/devices.js
+ * Front-end logic untuk halaman Devices CRUD.
+ */
+
+(function () {
+    'use strict';
+
+    const baseUrl = window.edmmsBaseUrl || '';
+    let devicesTable = null;
+    let devicesTableBody = null;
+    let addDeviceButton = null;
+    let deviceForm = null;
+    let deviceFormModal = null;
+    let deviceDetailModal = null;
+    let deviceModalTitle = null;
+    let employeeSelect = null;
+    let statusFilter = null;
+    let employeeFilter = null;
+    let searchInput = null;
+    let autoRefreshTimer = null;
+    let deviceLastUpdatedLabel = null;
+
+    function getCsrfTokenValue() {
+        const tokenField = document.querySelector('input[name="csrf_token"]');
+        return tokenField?.value || '';
+    }
+
+    function updateLastUpdatedLabel() {
+        if (!deviceLastUpdatedLabel) {
+            return;
+        }
+        const now = new Date();
+        deviceLastUpdatedLabel.textContent = `Terakhir diperbarui: ${now.toLocaleTimeString()}`;
+    }
+
+    function startAutoRefresh() {
+        if (autoRefreshTimer) {
+            clearInterval(autoRefreshTimer);
+        }
+        autoRefreshTimer = setInterval(() => {
+            if (!document.hidden) {
+                loadDevices();
+            }
+        }, 5000);
+    }
+
+    async function fetchJson(url, options = {}) {
+        const response = await fetch(url, {
+            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            ...options,
+        });
+
+        const text = await response.text();
+        let json = null;
+
+        try {
+            json = text ? JSON.parse(text) : null;
+        } catch (parseError) {
+            throw new Error(`Server response tidak valid: ${text}`);
+        }
+
+        if (!response.ok || (json && json.success === false)) {
+            const message = json?.message || json?.data || `HTTP ${response.status}`;
+            throw new Error(message || 'Terjadi kesalahan server.');
+        }
+
+        return json?.data;
+    }
+
+    function escapeHtml(value) {
+        if (value === null || value === undefined) {
+            return '-';
+        }
+        return String(value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+
+    function renderStatusBadge(status) {
+        return status === 'online'
+            ? '<span class="badge bg-success">Online</span>'
+            : '<span class="badge bg-secondary">Offline</span>';
+    }
+
+    function renderDevices(devices) {
+        if (!devicesTableBody) {
+            return;
+        }
+
+        const filteredDevices = Array.isArray(devices) && statusFilter && statusFilter.value
+            ? devices.filter((device) => device.status === statusFilter.value.toLowerCase())
+            : devices;
+
+        if (!Array.isArray(filteredDevices) || filteredDevices.length === 0) {
+            devicesTableBody.innerHTML = '';
+            return;
+        }
+
+        devicesTableBody.innerHTML = filteredDevices.map((device) => `
+            <tr data-device-id="${escapeHtml(device.id)}">
+                <td>${escapeHtml(device.hostname || '-')}</td>
+                <td>${escapeHtml(device.ip_address || '-')}</td>
+                <td>${renderStatusBadge(device.status)}</td>
+                <td>${escapeHtml(device.agent_version || '-')}</td>
+                <td>${escapeHtml(device.last_seen_at || '-')}</td>
+                <td>${escapeHtml(device.employee_name || '-')}</td>
+                <td>
+                    <button type="button" class="btn btn-sm btn-outline-info btn-detail" data-id="${escapeHtml(device.id)}">Detail</button>
+                    <button type="button" class="btn btn-sm btn-outline-primary btn-edit" data-id="${escapeHtml(device.id)}">Edit</button>
+                    <button type="button" class="btn btn-sm btn-outline-danger btn-delete" data-id="${escapeHtml(device.id)}">Delete</button>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    function initializeDataTable() {
+        if (!devicesTable || typeof $.fn.DataTable === 'undefined') {
+            return;
+        }
+
+        $(devicesTable).DataTable({
+            ordering: true,
+            paging: true,
+            searching: true,
+            lengthChange: true,
+            pageLength: 10,
+            destroy: true,
+            language: {
+                emptyTable: 'Tidak ada device terdaftar.',
+            },
+            columnDefs: [
+                { orderable: false, targets: 6 },
+            ],
+        });
+    }
+
+    function destroyDataTable() {
+        if (!devicesTable || typeof $.fn.DataTable === 'undefined') {
+            return;
+        }
+
+        if ($.fn.DataTable.isDataTable(devicesTable)) {
+            $(devicesTable).DataTable().destroy();
+        }
+    }
+
+    function buildListUrl() {
+        const params = new URLSearchParams();
+        params.set('action', 'list');
+
+        if (statusFilter && statusFilter.value) {
+            params.set('status', statusFilter.value.trim().toLowerCase());
+        }
+
+        if (employeeFilter && employeeFilter.value) {
+            params.set('employee_id', employeeFilter.value);
+        }
+
+        if (searchInput && searchInput.value.trim()) {
+            params.set('search', searchInput.value.trim());
+        }
+
+        return `${baseUrl}/ajax/devices?${params.toString()}`;
+    }
+
+    function loadDevices() {
+        fetchJson(buildListUrl())
+            .then((devices) => {
+                destroyDataTable();
+                renderDevices(devices);
+                initializeDataTable();
+                updateLastUpdatedLabel();
+            })
+            .catch((error) => {
+                console.error('Gagal memuat device:', error.message);
+            });
+    }
+
+    function loadEmployeeOptions() {
+        if (!employeeSelect && !employeeFilter) {
+            return;
+        }
+
+        fetchJson(`${baseUrl}/ajax/devices?action=employees`)
+            .then((employees) => {
+                if (!Array.isArray(employees)) {
+                    return;
+                }
+
+                const options = employees.map((employee) => `
+                    <option value="${escapeHtml(employee.id)}">${escapeHtml(employee.full_name)}</option>
+                `).join('');
+
+                if (employeeSelect) {
+                    employeeSelect.innerHTML = '<option value="">Tanpa Karyawan</option>' + options;
+                }
+                if (employeeFilter) {
+                    employeeFilter.innerHTML = '<option value="">Semua Employee</option>' + options;
+                }
+            })
+            .catch((error) => {
+                console.error('Gagal memuat karyawan:', error.message);
+            });
+    }
+
+    function setFormMode(isEdit) {
+        document.querySelectorAll('.device-advanced-field').forEach((field) => {
+            field.style.display = isEdit ? '' : 'none';
+        });
+
+        document.querySelectorAll('.device-basic-field').forEach((field) => {
+            field.style.display = '';
+        });
+
+        const ipField = deviceForm?.querySelector('[name="ip_address"]');
+        if (ipField) {
+            ipField.required = !isEdit;
+        }
+    }
+
+    function openModal(title, isEdit = false) {
+        if (!deviceFormModal) {
+            return;
+        }
+        deviceModalTitle.textContent = title;
+        setFormMode(isEdit);
+        const modal = new bootstrap.Modal(deviceFormModal);
+        modal.show();
+    }
+
+    function closeModal() {
+        if (!deviceFormModal) {
+            return;
+        }
+
+        const modalInstance = bootstrap.Modal.getInstance(deviceFormModal) || bootstrap.Modal.getOrCreateInstance(deviceFormModal);
+        if (modalInstance) {
+            modalInstance.hide();
+        }
+
+        document.querySelectorAll('.modal-backdrop').forEach((backdrop) => backdrop.remove());
+        document.body.classList.remove('modal-open');
+        document.body.style.paddingRight = '';
+
+        document.querySelectorAll('.modal.show').forEach((openModal) => {
+            openModal.classList.remove('show');
+            openModal.style.display = 'none';
+            openModal.removeAttribute('aria-modal');
+            openModal.setAttribute('aria-hidden', 'true');
+        });
+    }
+
+    function fillForm(device) {
+        const setField = (name, value) => {
+            const el = deviceForm.querySelector(`[name="${name}"]`);
+            if (el) {
+                el.value = value ?? '';
+            }
+        };
+
+        setField('id', device.id);
+        setField('agent_uuid', device.agent_uuid);
+        setField('api_token', device.api_token);
+        setField('hostname', device.hostname);
+        setField('mac_address', device.mac_address);
+        setField('ip_address', device.ip_address);
+        setField('public_ip', device.public_ip);
+        setField('os_name', device.os_name);
+        setField('os_version', device.os_version);
+        setField('os_build', device.os_build);
+        setField('serial_number', device.serial_number);
+        setField('agent_version', device.agent_version);
+        setField('status', device.status);
+        setField('employee_id', device.employee_id);
+    }
+
+    function resetForm() {
+        if (!deviceForm) {
+            return;
+        }
+        deviceForm.reset();
+        deviceForm.querySelector('[name="id"]').value = '';
+        const statusField = deviceForm.querySelector('[name="status"]');
+        if (statusField) {
+            statusField.value = 'offline';
+        }
+    }
+
+    function getFormPayload() {
+        const formData = new FormData(deviceForm);
+        const token = getCsrfTokenValue();
+        if (token) {
+            formData.set('csrf_token', token);
+        }
+
+        return Object.fromEntries(formData.entries());
+    }
+
+    function handleFormSubmit(event) {
+        event.preventDefault();
+
+        const payload = getFormPayload();
+        const action = payload.id ? 'update' : 'create';
+
+        fetchJson(`${baseUrl}/ajax/devices?action=${action}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+        })
+            .then((result) => {
+                closeModal();
+                loadDevices();
+
+                if (!payload.id && result?.device_id) {
+                    fetchDeviceDetail(result.device_id)
+                        .then((device) => {
+                            const command = formatConnectCommand(device);
+                            if (command) {
+                                showConnectCommand(command);
+                            }
+                        })
+                        .catch((error) => {
+                            console.error('Gagal mengambil detail device:', error.message);
+                        });
+                }
+
+                setTimeout(() => {
+                    Swal.fire({ icon: 'success', title: 'Berhasil', text: 'Device berhasil disimpan.' });
+                }, 300);
+            })
+            .catch((error) => {
+                Swal.fire({ icon: 'error', title: 'Gagal', text: error.message });
+            });
+    }
+
+    function deleteDevice(deviceId) {
+        const csrfToken = getCsrfTokenValue();
+
+        fetchJson(`${baseUrl}/ajax/devices?action=delete`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: deviceId, csrf_token: csrfToken }),
+        })
+            .then(() => {
+                loadDevices();
+                Swal.fire({ icon: 'success', title: 'Terhapus', text: 'Device berhasil dihapus.' });
+            })
+            .catch((error) => {
+                Swal.fire({ icon: 'error', title: 'Gagal', text: error.message });
+            });
+    }
+
+    function formatConnectCommand(device) {
+        const pythonExe = window.agentPythonExe || 'C:\\Python314\\python.exe';
+        const agentScript = window.agentScriptPath || 'C:\\laragon\\www\\ruls\\agent\\agent.py';
+        const serverUrl = window.edmmsServerUrl || window.edmmsBaseUrl || '';
+        const masterKey = window.agentMasterKey || '';
+
+        if (!serverUrl || !masterKey || !device.agent_uuid || !device.api_token) {
+            return null;
+        }
+
+        const commandLine = `${pythonExe} ${agentScript} ${serverUrl} ${masterKey} ${device.agent_uuid} ${device.api_token}`;
+
+        return {
+            command: commandLine,
+            deviceIp: device.ip_address || null,
+            serverUrl,
+        };
+    }
+
+    function showConnectCommand(payload) {
+        if (!payload || !payload.command) {
+            return;
+        }
+
+        const deviceIpHtml = payload.deviceIp
+            ? `<div><strong>IP Komputer:</strong> ${escapeHtml(payload.deviceIp)}</div>`
+            : '';
+
+        Swal.fire({
+            icon: 'info',
+            title: 'Perintah Koneksi Agent',
+            html: `
+                <div class="text-start">
+                    ${deviceIpHtml}
+                    <div><strong>Server URL:</strong> ${escapeHtml(payload.serverUrl)}</div>
+                    <p class="mb-2 mt-2">Salin dan jalankan perintah ini di komputer target:</p>
+                    <pre class="bg-light p-3 rounded text-break" style="white-space: pre-wrap; word-break: break-word;">${escapeHtml(payload.command)}</pre>
+                </div>
+            `,
+            confirmButtonText: 'Salin ke clipboard',
+            showCloseButton: true,
+            willOpen: () => {
+                const content = Swal.getHtmlContainer();
+                if (content) {
+                    content.querySelector('pre')?.setAttribute('title', 'Tekan untuk menyalin');
+                }
+            },
+        }).then((result) => {
+            if (result.isConfirmed && navigator.clipboard) {
+                navigator.clipboard.writeText(payload.command).catch(() => {
+                    console.warn('Clipboard write failed.');
+                });
+            }
+        });
+    }
+
+    function showDeviceDetail(device) {
+        const container = document.getElementById('deviceDetailContent');
+        if (!container) {
+            return;
+        }
+
+        const connectCommand = formatConnectCommand(device);
+        const fields = [
+            { label: 'Hostname', value: device.hostname },
+            { label: 'Agent UUID', value: device.agent_uuid },
+            { label: 'API Token', value: device.api_token },
+            { label: 'Agent Version', value: device.agent_version },
+            { label: 'Status', value: device.status },
+            { label: 'Last Seen', value: device.last_seen_at },
+            { label: 'IP Address', value: device.ip_address },
+            { label: 'MAC Address', value: device.mac_address },
+            { label: 'OS Name', value: device.os_name },
+            { label: 'OS Version', value: device.os_version },
+            { label: 'Employee', value: device.employee_name || 'Tanpa Karyawan' },
+            { label: 'Registered At', value: device.registered_at },
+        ];
+
+        container.innerHTML = fields.map((field) => `
+            <div class="col-md-6">
+                <div class="fw-semibold">${escapeHtml(field.label)}</div>
+                <div class="text-muted">${escapeHtml(field.value)}</div>
+            </div>
+        `).join('');
+
+        if (connectCommand) {
+            container.innerHTML += `
+                <div class="col-12 mt-3">
+                    <div class="fw-semibold">Perintah Koneksi</div>
+                    <pre class="bg-light p-3 rounded text-break" style="white-space: pre-wrap; word-break: break-word;">${escapeHtml(connectCommand.command)}</pre>
+                </div>
+            `;
+        }
+
+        const modal = new bootstrap.Modal(deviceDetailModal);
+        modal.show();
+    }
+
+    function fetchDeviceDetail(deviceId) {
+        return fetchJson(`${baseUrl}/ajax/devices?action=detail&device_id=${encodeURIComponent(deviceId)}`);
+    }
+
+    function bindTableEvents() {
+        if (!devicesTableBody) {
+            return;
+        }
+
+        devicesTableBody.addEventListener('click', (event) => {
+            const detailButton = event.target.closest('.btn-detail');
+            const editButton = event.target.closest('.btn-edit');
+            const deleteButton = event.target.closest('.btn-delete');
+
+            if (detailButton) {
+                const deviceId = detailButton.getAttribute('data-id');
+                fetchDeviceDetail(deviceId)
+                    .then(showDeviceDetail)
+                    .catch((error) => {
+                        Swal.fire({ icon: 'error', title: 'Gagal', text: error.message });
+                    });
+            }
+
+            if (editButton) {
+                const deviceId = editButton.getAttribute('data-id');
+                fetchDeviceDetail(deviceId)
+                    .then((device) => {
+                        fillForm(device);
+                        openModal('Edit Device', true);
+                    })
+                    .catch((error) => {
+                        Swal.fire({ icon: 'error', title: 'Gagal', text: error.message });
+                    });
+            }
+
+            if (deleteButton) {
+                const deviceId = deleteButton.getAttribute('data-id');
+                Swal.fire({
+                    title: 'Hapus device?',
+                    text: 'Device akan dinonaktifkan dan tidak dapat dikembalikan.',
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonText: 'Ya, hapus',
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        deleteDevice(deviceId);
+                    }
+                });
+            }
+        });
+    }
+
+    function initPage() {
+        devicesTable = document.getElementById('devicesTable');
+        devicesTableBody = document.querySelector('#devicesTable tbody');
+        addDeviceButton = document.getElementById('addDeviceButton');
+        deviceForm = document.getElementById('deviceForm');
+        deviceFormModal = document.getElementById('deviceFormModal');
+        deviceDetailModal = document.getElementById('deviceDetailModal');
+        deviceModalTitle = document.getElementById('deviceModalTitle');
+        employeeSelect = document.getElementById('deviceEmployeeId');
+        statusFilter = document.getElementById('deviceStatusFilter');
+        employeeFilter = document.getElementById('deviceEmployeeFilter');
+        searchInput = document.getElementById('deviceSearchInput');
+        deviceLastUpdatedLabel = document.getElementById('deviceLastUpdatedLabel');
+
+        if (!devicesTable) {
+            return;
+        }
+
+        if (addDeviceButton) {
+            addDeviceButton.addEventListener('click', () => {
+                resetForm();
+                openModal('Tambah Device', false);
+            });
+        }
+
+        if (deviceForm) {
+            deviceForm.addEventListener('submit', handleFormSubmit);
+        }
+
+        if (statusFilter) {
+            statusFilter.addEventListener('change', loadDevices);
+        }
+
+        if (employeeFilter) {
+            employeeFilter.addEventListener('change', loadDevices);
+        }
+
+        if (searchInput) {
+            let typingTimer = null;
+            searchInput.addEventListener('input', () => {
+                clearTimeout(typingTimer);
+                typingTimer = setTimeout(loadDevices, 300);
+            });
+        }
+
+        const refreshButton = document.getElementById('deviceRefreshButton');
+        if (refreshButton) {
+            refreshButton.addEventListener('click', loadDevices);
+        }
+
+        bindTableEvents();
+        loadEmployeeOptions();
+        loadDevices();
+        startAutoRefresh();
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initPage);
+    } else {
+        initPage();
+    }
+})();

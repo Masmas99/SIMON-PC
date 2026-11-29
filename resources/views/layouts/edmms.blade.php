@@ -1,0 +1,234 @@
+@php
+    $user = auth()->user();
+    $currentRole = $user?->role_slug ?? 'viewer';
+    $activeMenu = $activeMenu ?? '';
+    $activeSubmenu = $activeSubmenu ?? '';
+    $pageTitle = $pageTitle ?? 'Dashboard';
+    $extraStyles = $extraStyles ?? [];
+    $extraScripts = $extraScripts ?? [];
+@endphp
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{{ $pageTitle }} - {{ config('edmms.short_name') }}</title>
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/datatables.net-bs5@1.13.11/css/dataTables.bootstrap5.min.css">
+    <link rel="stylesheet" href="{{ asset('assets/css/style.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/css/dashboard.css') }}">
+    @foreach ($extraStyles as $style)
+        <link rel="stylesheet" href="{{ asset('assets/' . ltrim($style, '/')) }}">
+    @endforeach
+</head>
+
+<body>
+    <div class="app-wrapper">
+        <aside class="sidebar-dark" id="sidebar">
+            <div class="sidebar-brand">
+                <i class="bi bi-hdd-network-fill"></i>
+                <span class="brand-text">{{ config('edmms.short_name') }}</span>
+            </div>
+
+            <nav class="sidebar-nav">
+                <ul class="nav flex-column">
+                    <li class="nav-item">
+                        <a class="nav-link {{ $activeMenu === 'dashboard' ? 'active' : '' }}" href="{{ route('dashboard') }}" title="Dashboard">
+                            <i class="bi bi-speedometer2"></i> <span>Dashboard</span>
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link {{ $activeMenu === 'devices' ? 'active' : '' }}" href="{{ route('devices.index') }}" title="Devices">
+                            <i class="bi bi-pc-display-horizontal"></i> <span>Devices</span>
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link {{ $activeMenu === 'monitoring' ? 'active' : '' }}" data-bs-toggle="collapse"
+                            href="#menuMonitoring" role="button" title="Monitoring">
+                            <i class="bi bi-activity"></i> <span>Monitoring</span> <i class="bi bi-chevron-down ms-auto"></i>
+                        </a>
+                        <div class="collapse {{ $activeMenu === 'monitoring' ? 'show' : '' }}" id="menuMonitoring">
+                            <ul class="nav flex-column submenu">
+                                <li><a href="{{ route('monitoring.realtime') }}"
+                                        class="{{ $activeSubmenu === 'realtime' ? 'active' : '' }}">Realtime</a></li>
+                                <li><a href="{{ route('monitoring.history') }}"
+                                        class="{{ $activeSubmenu === 'history' ? 'active' : '' }}">History</a></li>
+                            </ul>
+                        </div>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link {{ $activeMenu === 'hardware' ? 'active' : '' }}" href="{{ route('hardware.index') }}" title="Hardware">
+                            <i class="bi bi-cpu"></i> <span>Hardware</span>
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link {{ $activeMenu === 'software' ? 'active' : '' }}" href="{{ route('software.index') }}" title="Software Inventory">
+                            <i class="bi bi-box-seam"></i> <span>Software Inventory</span>
+                        </a>
+                    </li>
+
+                    @if (in_array($currentRole, ['super_admin', 'admin'], true))
+                        <li class="nav-item">
+                            <a class="nav-link {{ $activeMenu === 'commands' ? 'active' : '' }}" href="{{ route('commands.index') }}" title="Commands">
+                                <i class="bi bi-terminal"></i> <span>Commands</span>
+                            </a>
+                        </li>
+                    @endif
+
+                    <li class="nav-item">
+                        <a class="nav-link {{ $activeMenu === 'alerts' ? 'active' : '' }}" href="{{ route('alerts.index') }}" title="Alerts">
+                            <i class="bi bi-bell"></i> <span>Alerts</span>
+                            <span id="sidebarAlertCount" class="badge bg-danger ms-auto d-none">0</span>
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link {{ $activeMenu === 'reports' ? 'active' : '' }}" href="{{ route('reports.index') }}" title="Reports">
+                            <i class="bi bi-file-earmark-bar-graph"></i> <span>Reports</span>
+                        </a>
+                    </li>
+
+                    @if (in_array($currentRole, ['super_admin', 'admin'], true))
+                        <li class="nav-section-title">Master Data</li>
+
+                        <li class="nav-item">
+                            <a class="nav-link {{ $activeMenu === 'employees' ? 'active' : '' }}" href="{{ route('employees.index') }}" title="Employees">
+                                <i class="bi bi-people"></i> <span>Employees</span>
+                            </a>
+                        </li>
+
+                        <li class="nav-item">
+                            <a class="nav-link {{ $activeMenu === 'divisions' ? 'active' : '' }}" href="{{ route('divisions.index') }}" title="Divisions">
+                                <i class="bi bi-diagram-3"></i> <span>Divisions</span>
+                            </a>
+                        </li>
+
+                        <li class="nav-section-title">Administration</li>
+
+                        @if ($currentRole === 'super_admin')
+                            <li class="nav-item">
+                                <a class="nav-link {{ $activeMenu === 'users' ? 'active' : '' }}" href="{{ route('users.index') }}" title="User Management">
+                                    <i class="bi bi-person-gear"></i> <span>User Management</span>
+                                </a>
+                            </li>
+                        @endif
+
+                        <li class="nav-item">
+                            <a class="nav-link {{ $activeMenu === 'settings' ? 'active' : '' }}" href="{{ route('settings.index') }}" title="Settings">
+                                <i class="bi bi-gear"></i> <span>Settings</span>
+                            </a>
+                        </li>
+                    @endif
+                </ul>
+            </nav>
+        </aside>
+
+        <div class="app-main">
+            <nav class="topbar navbar navbar-expand navbar-light">
+                <div class="d-flex align-items-center">
+                    <button class="btn btn-icon d-lg-none" id="sidebarMobileToggle" type="button" aria-label="Toggle sidebar">
+                        <i class="bi bi-list fs-4"></i>
+                    </button>
+                    <button class="btn btn-icon d-none d-lg-inline-flex" id="sidebarDesktopToggle" type="button"
+                        aria-label="Collapse sidebar">
+                        <i class="bi bi-layout-sidebar fs-5"></i>
+                    </button>
+                    <h6 class="mb-0 ms-2 page-heading d-none d-md-block">{{ $pageTitle }}</h6>
+                </div>
+
+                <div class="ms-auto d-flex align-items-center gap-2">
+                    <div class="dropdown">
+                        <button class="btn btn-icon position-relative" type="button" id="notifDropdown"
+                            data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="bi bi-bell fs-5"></i>
+                            <span id="navbarAlertBadge"
+                                class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger d-none">
+                                0
+                            </span>
+                        </button>
+                        <div class="dropdown-menu dropdown-menu-end notif-dropdown" aria-labelledby="notifDropdown">
+                            <div class="dropdown-header d-flex justify-content-between align-items-center">
+                                <span>Notifikasi Alert</span>
+                                <a href="{{ route('alerts.index') }}" class="small">Lihat semua</a>
+                            </div>
+                            <div id="navbarAlertList">
+                                <div class="dropdown-item text-muted small text-center py-3">Memuat...</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="dropdown">
+                        <button class="btn btn-icon d-flex align-items-center gap-2" type="button" id="userDropdown"
+                            data-bs-toggle="dropdown" aria-expanded="false">
+                            <span class="avatar-circle">{{ strtoupper(substr($user?->full_name ?? 'U', 0, 1)) }}</span>
+                            <span class="d-none d-md-inline text-start">
+                                {{ $user?->full_name }}
+                                <small class="d-block text-muted">{{ $user?->role_name }}</small>
+                            </span>
+                            <i class="bi bi-chevron-down small"></i>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
+                            <li>
+                                <a class="dropdown-item" href="{{ route('settings.index') }}">
+                                    <i class="bi bi-gear me-2"></i>Pengaturan Akun
+                                </a>
+                            </li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <form method="POST" action="{{ route('logout') }}">
+                                    @csrf
+                                    <button type="submit" class="dropdown-item text-danger">
+                                        <i class="bi bi-box-arrow-right me-2"></i>Logout
+                                    </button>
+                                </form>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </nav>
+
+            <main class="app-content">
+                @yield('content')
+            </main>
+
+            <footer class="app-footer">
+                <div class="d-flex justify-content-between flex-wrap">
+                    <span>&copy; {{ date('Y') }} {{ config('edmms.app_name') }}. All rights reserved.</span>
+                    <span>Version {{ config('edmms.version') }}</span>
+                </div>
+            </footer>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/datatables.net@1.13.11/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/datatables.net-bs5@1.13.11/js/dataTables.bootstrap5.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <script>
+        window.edmmsBaseUrl = '{{ rtrim(url('/'), '/') }}';
+        window.edmmsServerUrl = window.edmmsBaseUrl;
+        window.edmmsCurrentRole = '{{ $currentRole }}';
+        window.agentScriptPath = @json(base_path('agent' . DIRECTORY_SEPARATOR . 'agent.py'));
+        window.agentMasterKey = @json(config('edmms.agent_master_key'));
+    </script>
+    <script src="{{ asset('assets/js/app.js') }}"></script>
+
+    @foreach ($extraScripts as $script)
+        <script src="{{ asset(ltrim($script, '/')) }}"></script>
+    @endforeach
+
+    @stack('scripts')
+</body>
+
+</html>

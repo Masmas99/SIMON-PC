@@ -1,0 +1,57 @@
+<?php
+
+use App\Http\Controllers\Ajax\AlertAjaxController;
+use App\Http\Controllers\Ajax\CommandAjaxController;
+use App\Http\Controllers\Ajax\DashboardAjaxController;
+use App\Http\Controllers\Ajax\DeviceAjaxController;
+use App\Http\Controllers\Ajax\InventoryAjaxController;
+use App\Http\Controllers\Ajax\MasterAjaxController;
+use App\Http\Controllers\Ajax\MonitoringAjaxController;
+use App\Http\Controllers\Ajax\SettingsAjaxController;
+use App\Http\Controllers\PageController;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/', function () {
+    return Auth::check()
+        ? redirect()->route('dashboard')
+        : redirect()->route('login');
+});
+
+Route::middleware('auth')->group(function () {
+    Route::get('/dashboard', [PageController::class, 'dashboard'])->name('dashboard');
+    Route::get('/devices', [PageController::class, 'devices'])->name('devices.index');
+    Route::get('/monitoring/realtime', [PageController::class, 'monitoringRealtime'])->name('monitoring.realtime');
+    Route::get('/monitoring/history', [PageController::class, 'monitoringHistory'])->name('monitoring.history');
+    Route::get('/hardware', [PageController::class, 'hardware'])->name('hardware.index');
+    Route::get('/software', [PageController::class, 'software'])->name('software.index');
+    Route::get('/alerts', [PageController::class, 'alerts'])->name('alerts.index');
+    Route::get('/reports', [PageController::class, 'reports'])->name('reports.index');
+    Route::get('/settings', [PageController::class, 'settings'])->name('settings.index');
+
+    Route::middleware('role:super_admin,admin')->group(function () {
+        Route::get('/commands', [PageController::class, 'commands'])->name('commands.index');
+        Route::get('/divisions', [PageController::class, 'divisions'])->name('divisions.index');
+        Route::get('/employees', [PageController::class, 'employees'])->name('employees.index');
+    });
+
+    Route::middleware('role:super_admin')->group(function () {
+        Route::get('/users', [PageController::class, 'users'])->name('users.index');
+    });
+
+    // Internal AJAX endpoints
+    Route::prefix('ajax')->group(function () {
+        Route::match(['get', 'post'], '/dashboard', [DashboardAjaxController::class, 'handle']);
+        Route::match(['get', 'post'], '/devices', [DeviceAjaxController::class, 'handle']);
+        Route::match(['get', 'post'], '/monitoring', [MonitoringAjaxController::class, 'handle']);
+        Route::match(['get', 'post'], '/hardware', [InventoryAjaxController::class, 'hardware']);
+        Route::match(['get', 'post'], '/software', [InventoryAjaxController::class, 'software']);
+        Route::match(['get', 'post'], '/alerts', [AlertAjaxController::class, 'handle']);
+        Route::match(['get', 'post'], '/commands', [CommandAjaxController::class, 'handle']);
+        Route::match(['get', 'post'], '/master', [MasterAjaxController::class, 'handle'])
+            ->middleware('role:super_admin,admin');
+        Route::post('/settings', [SettingsAjaxController::class, 'updatePassword']);
+    });
+});
+
+require __DIR__.'/auth.php';

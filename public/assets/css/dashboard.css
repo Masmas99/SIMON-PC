@@ -1,0 +1,360 @@
+/* =====================================================================
+   assets/css/dashboard.css
+   Styling khusus halaman dashboard: Claymorphism (Soft 3D Blue & White)
+   ===================================================================== */
+
+/* Variables Khusus Dashboard Claymorphism */
+:root {
+    /* Palette Base (Light Soft Blue-Grey) */
+    --clay-bg: #eef2f7;
+    --clay-card-bg: #f8fafc;
+    --clay-white: #ffffff;
+    --clay-text-main: #2d3748;
+    --clay-text-muted: #718096;
+
+    /* Primary Accent (Gradient Blue) */
+    --clay-blue-main: #3b82f6;
+    --clay-blue-dark: #2563eb;
+    --clay-blue-light: #60a5fa;
+    --clay-blue-gradient: linear-gradient(135deg, #4f46e5 0%, #2563eb 50%, #3b82f6 100%);
+
+    /* Clay Shadows (Kombinasi Drop Shadow & Inset Shadow) */
+    --clay-shadow-card:
+        12px 12px 24px rgba(166, 180, 200, 0.45),
+        -12px -12px 24px #ffffff,
+        inset 3px 3px 6px rgba(255, 255, 255, 0.8),
+        inset -3px -3px 6px rgba(166, 180, 200, 0.2);
+
+    --clay-shadow-button:
+        8px 8px 16px rgba(37, 99, 235, 0.35),
+        -4px -4px 12px rgba(255, 255, 255, 0.8),
+        inset 2px 2px 4px rgba(255, 255, 255, 0.5),
+        inset -2px -2px 4px rgba(0, 0, 0, 0.15);
+
+    --clay-shadow-inset:
+        inset 4px 4px 8px rgba(166, 180, 200, 0.3),
+        inset -4px -4px 8px #ffffff;
+}
+
+/* Background global untuk mendukung efek Claymorphism */
+body {
+    background-color: var(--clay-bg);
+    color: var(--clay-text-main);
+    overflow-x: hidden;
+    /* Mencegah scroll samping di HP */
+}
+
+/* ==========================================
+   1. STAT CARDS (CLAYMORPHISM STYLE)
+   ========================================== */
+.stat-card {
+    background: var(--clay-card-bg);
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    border-radius: 24px;
+    box-shadow: var(--clay-shadow-card);
+    padding: 1.5rem;
+    color: var(--clay-text-main) !important;
+    position: relative;
+    overflow: hidden;
+    min-height: 120px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.stat-card:hover {
+    transform: translateY(-4px);
+    box-shadow:
+        16px 16px 30px rgba(166, 180, 200, 0.55),
+        -16px -16px 30px #ffffff,
+        inset 3px 3px 6px rgba(255, 255, 255, 0.9),
+        inset -3px -3px 6px rgba(166, 180, 200, 0.15);
+}
+
+.stat-card .stat-icon {
+    position: absolute;
+    right: 1.2rem;
+    top: 1.2rem;
+    font-size: 2.2rem;
+    color: var(--clay-blue-main);
+    opacity: 0.85;
+}
+
+.stat-card .stat-value {
+    font-size: 2.2rem;
+    font-weight: 800;
+    line-height: 1.1;
+    color: var(--clay-text-main);
+    margin-top: 0.25rem;
+}
+
+.stat-card .stat-label {
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--clay-text-muted);
+}
+
+/* Accent Variations */
+.stat-card.bg-devices,
+.stat-card.bg-online,
+.stat-card.bg-cpu {
+    background: var(--clay-blue-gradient) !important;
+    color: var(--clay-white) !important;
+    box-shadow: var(--clay-shadow-button);
+}
+
+.stat-card.bg-devices .stat-value,
+.stat-card.bg-devices .stat-label,
+.stat-card.bg-devices .stat-icon,
+.stat-card.bg-online .stat-value,
+.stat-card.bg-online .stat-label,
+.stat-card.bg-online .stat-icon,
+.stat-card.bg-cpu .stat-value,
+.stat-card.bg-cpu .stat-label,
+.stat-card.bg-cpu .stat-icon {
+    color: var(--clay-white) !important;
+}
+
+/* Secondary Neutral Cards */
+.stat-card.bg-offline,
+.stat-card.bg-employees,
+.stat-card.bg-ram,
+.stat-card.bg-disk,
+.stat-card.bg-alert {
+    background: var(--clay-white) !important;
+}
+
+/* Progress Bar Claymorphism Custom Class */
+.neo-progress-container,
+.progress-thin {
+    height: 16px;
+    border-radius: 30px;
+    background-color: var(--clay-bg) !important;
+    box-shadow: var(--clay-shadow-inset);
+    padding: 3px;
+    border: none;
+    overflow: hidden;
+}
+
+.neo-progress-bar,
+.progress-thin .progress-bar {
+    height: 100%;
+    border-radius: 30px;
+    background: var(--clay-blue-gradient) !important;
+    box-shadow: 2px 2px 5px rgba(37, 99, 235, 0.4);
+    transition: width 0.5s ease-in-out;
+}
+
+/* ==========================================
+   2. CHART BODY
+   ========================================== */
+.chart-card-body {
+    height: 320px;
+    position: relative;
+    padding: 1.5rem;
+    background: var(--clay-white);
+    border-radius: 28px;
+    box-shadow: var(--clay-shadow-card);
+}
+
+/* ==========================================
+   3. ACTIVITY & COMMAND LIST
+   ========================================== */
+.activity-list {
+    list-style: none;
+    margin: 0;
+    padding: 0.5rem;
+    max-height: 380px;
+    overflow-y: auto;
+}
+
+.activity-list li {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem;
+    margin-bottom: 0.75rem;
+    background: var(--clay-white);
+    border-radius: 18px;
+    box-shadow:
+        6px 6px 12px rgba(166, 180, 200, 0.25),
+        -6px -6px 12px #ffffff;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--clay-text-main);
+    transition: transform 0.2s ease;
+}
+
+.activity-list li:hover {
+    transform: scale(1.01);
+}
+
+.activity-list li:last-child {
+    margin-bottom: 0;
+}
+
+/* Badge Icon Lingkaran Bergaya Claymorphism */
+.activity-list .activity-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: var(--clay-blue-gradient);
+    color: var(--clay-white);
+    box-shadow: var(--clay-shadow-button);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-weight: 700;
+}
+
+.activity-list .activity-details {
+    flex: 1;
+    min-width: 0;
+    /* Mencegah teks meluap di flexbox */
+}
+
+.activity-list .activity-text {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.activity-list .activity-time {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--clay-text-muted);
+}
+
+/* Custom Scrollbar Claymorphism */
+.activity-list::-webkit-scrollbar {
+    width: 6px;
+}
+
+.activity-list::-webkit-scrollbar-track {
+    background: var(--clay-bg);
+    border-radius: 10px;
+    box-shadow: var(--clay-shadow-inset);
+}
+
+.activity-list::-webkit-scrollbar-thumb {
+    background: var(--clay-blue-light);
+    border-radius: 10px;
+}
+
+/* ==========================================
+   4. RECENT DEVICE ITEM
+   ========================================== */
+.recent-device-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem;
+    margin-bottom: 0.75rem;
+    background: var(--clay-white);
+    border-radius: 18px;
+    box-shadow:
+        6px 6px 12px rgba(166, 180, 200, 0.25),
+        -6px -6px 12px #ffffff;
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: var(--clay-text-main);
+    gap: 0.5rem;
+}
+
+.recent-device-item:last-child {
+    margin-bottom: 0;
+}
+
+
+/* =====================================================================
+   5. RESPONSIVE DESIGN (OPTIMASI HALAMAN HP / MOBILE)
+   ===================================================================== */
+
+/* Tablet & Mobile Layout Adaptations (<= 768px) */
+@media (max-width: 768px) {
+
+    /* Optimization 1: Menghaluskan bayangan agar tidak kaku di layar kecil */
+    :root {
+        --clay-shadow-card:
+            6px 6px 14px rgba(166, 180, 200, 0.35),
+            -6px -6px 14px #ffffff,
+            inset 2px 2px 4px rgba(255, 255, 255, 0.8),
+            inset -2px -2px 4px rgba(166, 180, 200, 0.15);
+
+        --clay-shadow-button:
+            4px 4px 10px rgba(37, 99, 235, 0.3),
+            -2px -2px 8px rgba(255, 255, 255, 0.8);
+    }
+
+    /* Optimization 2: Penyesuaian Ukuran Stat Cards */
+    .stat-card {
+        padding: 1rem 1.25rem;
+        border-radius: 18px;
+        min-height: 95px;
+    }
+
+    .stat-card .stat-value {
+        font-size: 1.65rem;
+        /* Mengecilkan font agar angka tidak terpotong */
+    }
+
+    .stat-card .stat-label {
+        font-size: 0.72rem;
+    }
+
+    .stat-card .stat-icon {
+        font-size: 1.6rem;
+        right: 1rem;
+        top: 1rem;
+        opacity: 0.6;
+        /* Menurunkan opasitas agar tidak menutupi teks */
+    }
+
+    /* Optimization 3: Chart Card Penyesuaian Tinggi */
+    .chart-card-body {
+        height: 250px;
+        /* Mengurangi tinggi grafik di HP agar hemat ruang */
+        padding: 1rem;
+        border-radius: 20px;
+    }
+
+    /* Optimization 4: Perbaikan List Item di HP */
+    .activity-list {
+        max-height: 300px;
+        padding: 0.25rem;
+    }
+
+    .activity-list li {
+        padding: 0.75rem;
+        gap: 0.75rem;
+        border-radius: 14px;
+    }
+
+    .activity-list .activity-icon {
+        width: 36px;
+        height: 36px;
+        font-size: 0.85rem;
+    }
+
+    .recent-device-item {
+        padding: 0.75rem 1rem;
+        border-radius: 14px;
+        flex-wrap: wrap;
+        /* Mencegah komponen berdesakan jika namanya panjang */
+    }
+}
+
+/* Extra Small Screens (<= 480px) */
+@media (max-width: 480px) {
+    .stat-card .stat-value {
+        font-size: 1.45rem;
+    }
+
+    .recent-device-item {
+        font-size: 0.8rem;
+    }
+}
