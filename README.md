@@ -19,6 +19,34 @@
 
 ---
 
+## Demonstrasi Sistem
+
+<p align="center">
+  <img src="docs/screenshots/dashboard.jpg" alt="Dashboard SIMON-PC" width="100%" />
+</p>
+<p align="center">
+  <em>Dashboard utama SIMON-PC bertema Claymorphism dengan statistik perangkat, grafik tren perangkat online 24 jam terakhir, dan aktivitas sistem secara realtime.</em>
+</p>
+
+<br />
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/monitoring-realtime.jpg" alt="Monitoring Realtime SIMON-PC" width="100%" />
+      <br />
+      <em>Monitoring Realtime — Pantau tangkapan layar seluruh PC endpoint secara langsung dalam tampilan grid.</em>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/remote-commands.jpg" alt="Remote Commands SIMON-PC" width="100%" />
+      <br />
+      <em>Remote Commands — Kirim perintah restart, shutdown, lock, atau popup message dan pantau status eksekusinya.</em>
+    </td>
+  </tr>
+</table>
+
+---
+
 ## Fitur Utama
 
 - **Dashboard Realtime** — Statistik perangkat (*Total, Online, Offline, Employees, Active Alert*), grafik **Tren Perangkat Online 24 Jam Terakhir**, aktivitas terbaru, serta riwayat perintah & perangkat.
