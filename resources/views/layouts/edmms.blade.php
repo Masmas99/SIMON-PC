@@ -15,6 +15,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $pageTitle }} - {{ config('edmms.short_name') }}</title>
+    <link rel="icon" type="image/svg+xml" href="{{ asset('img/simon-pc-logo.svg') }}">
 
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
@@ -30,7 +31,8 @@
     <div class="app-wrapper">
         <aside class="sidebar-dark" id="sidebar">
             <div class="sidebar-brand">
-                <i class="bi bi-hdd-network-fill"></i>
+                <img src="{{ asset('img/simon-pc-logo.svg') }}" alt="{{ config('edmms.short_name') }}"
+                    style="width: 42px; height: 42px; flex-shrink: 0;">
                 <span class="brand-text">{{ config('edmms.short_name') }}</span>
             </div>
 
