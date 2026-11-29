@@ -233,6 +233,14 @@ cd /var/www/SIMON-PC && git pull origin main && php artisan migrate --force
 
 ---
 
+## Contributors
+
+<a href="https://github.com/Masmas99/SIMON-PC/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=Masmas99/SIMON-PC" alt="Contributors SIMON-PC" />
+</a>
+
+---
+
 <p align="center">
   Dibuat untuk kebutuhan pemantauan &amp; pengelolaan komputer endpoint secara terpusat — <strong>SIMON-PC</strong>.
 </p>
