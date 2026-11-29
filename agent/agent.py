@@ -56,9 +56,12 @@ except ImportError:
 # ==========================================
 
 
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0) if platform.system() == "Windows" else 0
+
 logging.basicConfig(
 
-    filename="agent.log",
+    filename=os.path.join(BASE_DIR, "agent.log"),
 
     level=logging.INFO,
 
@@ -762,13 +765,17 @@ class EDMMSAgent:
 
                         "powershell",
 
+                        "-NoProfile",
+
                         "-Command",
 
                         "Get-CimInstance Win32_VideoController | Select -Expand Name"
 
                     ],
 
-                    text=True
+                    text=True,
+
+                    creationflags=NO_WINDOW
 
                 )
 
@@ -839,13 +846,17 @@ class EDMMSAgent:
 
                         "powershell",
 
+                        "-NoProfile",
+
                         "-Command",
 
                         "Get-CimInstance Win32_BaseBoard | Select -Expand Product"
 
                     ],
 
-                    text=True
+                    text=True,
+
+                    creationflags=NO_WINDOW
 
                 )
 
@@ -885,13 +896,17 @@ class EDMMSAgent:
 
                         "powershell",
 
+                        "-NoProfile",
+
                         "-Command",
 
                         "Get-CimInstance Win32_BIOS | Select -Expand SMBIOSBIOSVersion"
 
                     ],
 
-                    text=True
+                    text=True,
+
+                    creationflags=NO_WINDOW
 
                 )
 
@@ -1088,10 +1103,10 @@ class EDMMSAgent:
                 logging.warning("No display found")
                 return None
 
-        folder = "screenshots"
+        folder = os.path.join(BASE_DIR, "screenshots")
         os.makedirs(folder, exist_ok=True)
 
-        filename = folder + "/screen_" + str(int(time.time())) + ".jpg"
+        filename = os.path.join(folder, "screen_" + str(int(time.time())) + ".jpg")
 
         try:
             if pyautogui is not None:

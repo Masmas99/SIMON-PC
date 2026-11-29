@@ -94,17 +94,22 @@ Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object {
     Stop-Process -Id \$_.ProcessId -Force -ErrorAction SilentlyContinue
 }
 
-# Simpan launcher VBScript agar benar-benar berjalan tanpa jendela CMD saat startup
+# Simpan launcher VBScript agar 100% tanpa jendela CMD/PowerShell saat startup maupun saat berjalan
 \$AgentScript = Join-Path \$AgentDir 'agent.py'
-\$ArgsLine = '"{0}" "{1}" "{2}" "{3}" "{4}"' -f \$AgentScript, \$ServerUrl, \$MasterKey, \$AgentUuid, \$ApiToken
-\$RunCmd = '"{0}" {1}' -f \$RunnerExe, \$ArgsLine
+\$VbsPath = Join-Path \$AgentDir 'launch_silent.vbs'
+\$VbsContent = @"
+Set WshShell = CreateObject("WScript.Shell")
+WshShell.CurrentDirectory = "\$AgentDir"
+WshShell.Run """\$RunnerExe"" ""\$AgentScript"" ""\$ServerUrl"" ""\$MasterKey"" ""\$AgentUuid"" ""\$ApiToken""", 0, False
+"@
+Set-Content -Path \$VbsPath -Value \$VbsContent -Encoding ASCII
 
-# Daftarkan auto-start di Windows Startup (Current User, tanpa perlu hak Admin)
+# Daftarkan auto-start di Windows Startup (Current User, tanpa hak Admin, 100% silent via wscript.exe)
 \$RegPath = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'
-Set-ItemProperty -Path \$RegPath -Name 'SIMON-PC-Agent' -Value \$RunCmd
+Set-ItemProperty -Path \$RegPath -Name 'SIMON-PC-Agent' -Value ('wscript.exe "{0}"' -f \$VbsPath)
 
-# Jalankan agent sekarang di background (tanpa jendela CMD)
-Start-Process -FilePath \$RunnerExe -ArgumentList \$ArgsLine -WorkingDirectory \$AgentDir -WindowStyle Hidden
+# Jalankan agent sekarang di background tanpa jendela CMD
+Start-Process -FilePath 'wscript.exe' -ArgumentList ('"{0}"' -f \$VbsPath) -WorkingDirectory \$AgentDir -WindowStyle Hidden
 
 Write-Host ''
 Write-Host '[SIMON-PC] BERHASIL! Agent sudah tertanam di background dan otomatis aktif saat Windows menyala.' -ForegroundColor Green
