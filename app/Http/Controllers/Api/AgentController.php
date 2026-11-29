@@ -36,10 +36,15 @@ class AgentController extends Controller
                 $apiToken = $device->api_token;
             }
 
+            $existingHostname = trim((string) ($device->hostname ?? ''));
+            $resolvedHostname = ($existingHostname !== '' && strtolower($existingHostname) !== 'unknown')
+                ? $existingHostname
+                : ($data['hostname'] ?? 'unknown');
+
             $device->update([
                 'api_token' => $apiToken,
-                'hostname' => $data['hostname'] ?? $device->hostname ?? 'unknown',
-                'computer_name' => $data['computer_name'] ?? $device->computer_name,
+                'hostname' => $resolvedHostname,
+                'computer_name' => $data['computer_name'] ?? $data['hostname'] ?? $device->computer_name,
                 'mac_address' => $data['mac_address'] ?? $device->mac_address,
                 'ip_address' => $data['ip_address'] ?? $request->ip(),
                 'public_ip' => $data['public_ip'] ?? $device->public_ip,
@@ -382,7 +387,7 @@ class AgentController extends Controller
         ];
 
         $fields = [
-            'hostname', 'computer_name', 'ip_address', 'public_ip',
+            'computer_name', 'ip_address', 'public_ip',
             'mac_address', 'os_name', 'os_version', 'os_build',
             'serial_number', 'agent_version',
         ];

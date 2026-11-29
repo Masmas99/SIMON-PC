@@ -19,7 +19,7 @@ class EdmmsMigrationTest extends TestCase
     public function test_login_page_and_auth_redirect(): void
     {
         $this->get('/')->assertRedirect('/login');
-        $this->get('/login')->assertOk()->assertSee('Welcome back');
+        $this->get('/login')->assertOk()->assertSee('SIMON-PC');
         $this->get('/dashboard')->assertRedirect('/login');
     }
 

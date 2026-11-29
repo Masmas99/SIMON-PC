@@ -59,7 +59,7 @@ class DeviceAjaxController extends Controller
             });
         }
 
-        $rows = $query->orderByRaw('COALESCE(d.computer_name, d.hostname) ASC')->get();
+        $rows = $query->orderBy('d.hostname')->get();
 
         return response()->json(['success' => true, 'message' => 'OK', 'data' => $rows]);
     }

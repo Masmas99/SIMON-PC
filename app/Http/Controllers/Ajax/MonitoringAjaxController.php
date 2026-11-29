@@ -118,7 +118,7 @@ class MonitoringAjaxController extends Controller
             ->where('is_active', 1)
             ->select('id', 'hostname', 'computer_name', 'status')
             ->orderByDesc('status')
-            ->orderByRaw('COALESCE(computer_name, hostname) ASC')
+            ->orderBy('hostname')
             ->get();
 
         return response()->json(['success' => true, 'message' => 'OK', 'data' => $rows]);
