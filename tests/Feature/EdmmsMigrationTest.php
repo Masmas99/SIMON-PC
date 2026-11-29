@@ -112,5 +112,12 @@ class EdmmsMigrationTest extends TestCase
             ])
             ->assertOk()
             ->assertJsonPath('data.command', null);
+
+        $this->get('/agent/download/agent.py')->assertOk();
+        $this->get('/agent/download/.env')->assertStatus(404);
+        $this->get("/agent/run.ps1?uuid={$uuid}&token={$token}")
+            ->assertOk()
+            ->assertSee('SIMON-PC')
+            ->assertSee($uuid);
     }
 }

@@ -357,16 +357,14 @@
     }
 
     function formatConnectCommand(device) {
-        const pythonExe = window.agentPythonExe || 'python';
-        const agentScript = window.agentScriptPath || 'C:\\laragon\\www\\ruls\\agent\\agent.py';
-        const serverUrl = window.edmmsServerUrl || window.edmmsBaseUrl || '';
-        const masterKey = window.agentMasterKey || '';
+        const serverUrl = (window.edmmsServerUrl || window.edmmsBaseUrl || '').replace(/\/+$/, '');
 
-        if (!serverUrl || !masterKey || !device.agent_uuid || !device.api_token) {
+        if (!serverUrl || !device.agent_uuid || !device.api_token) {
             return null;
         }
 
-        const commandLine = `${pythonExe} ${agentScript} ${serverUrl} ${masterKey} ${device.agent_uuid} ${device.api_token}`;
+        const runUrl = `${serverUrl}/agent/run.ps1?uuid=${encodeURIComponent(device.agent_uuid)}&token=${encodeURIComponent(device.api_token)}`;
+        const commandLine = `irm "${runUrl}" | iex`;
 
         return {
             command: commandLine,

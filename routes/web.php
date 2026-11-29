@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AgentInstallerController;
 use App\Http\Controllers\Ajax\AlertAjaxController;
 use App\Http\Controllers\Ajax\CommandAjaxController;
 use App\Http\Controllers\Ajax\DashboardAjaxController;
@@ -17,6 +18,11 @@ Route::get('/', function () {
         ? redirect()->route('dashboard')
         : redirect()->route('login');
 });
+
+// Public agent bootstrapper & file download (served directly from this server)
+Route::get('/agent/download/{file}', [AgentInstallerController::class, 'download'])
+    ->where('file', '[A-Za-z0-9._-]+');
+Route::get('/agent/run.ps1', [AgentInstallerController::class, 'runScript']);
 
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [PageController::class, 'dashboard'])->name('dashboard');
