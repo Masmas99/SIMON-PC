@@ -25,7 +25,7 @@ class EdmmsMigrationTest extends TestCase
 
     public function test_super_admin_can_access_all_edmms_pages(): void
     {
-        $admin = User::with('role')->where('username', 'mashudi')->firstOrFail();
+        $admin = User::with('role')->where('username', 'superadmin')->firstOrFail();
 
         $pages = [
             '/dashboard',
@@ -50,7 +50,7 @@ class EdmmsMigrationTest extends TestCase
 
     public function test_ajax_dashboard_and_master_endpoints_work(): void
     {
-        $admin = User::with('role')->where('username', 'mashudi')->firstOrFail();
+        $admin = User::with('role')->where('username', 'superadmin')->firstOrFail();
 
         $this->actingAs($admin)
             ->getJson('/ajax/dashboard?action=stats')

@@ -101,7 +101,15 @@ EDMMS_AGENT_MASTER_KEY=ganti-dengan-random-secret-key
 ```bash
 php artisan migrate --seed --force
 ```
-Seeder awal membuat 3 role (`super_admin`, `admin`, `viewer`) dan akun administrator default. Segera ubah password melalui menu **Settings** setelah login pertama.
+Seeder awal membuat 3 role beserta 3 akun default (password default: `simonpc`):
+
+| Role | Username | Email | Password |
+| :--- | :--- | :--- | :--- |
+| **Super Admin** | `superadmin` | `superadmin@simonpc.com` | `simonpc` |
+| **Admin** | `admin` | `admin@simonpc.com` | `simonpc` |
+| **Viewer** | `viewer` | `viewer@simonpc.com` | `simonpc` |
+
+> Segera ubah password default melalui menu **Settings** atau **User Management** saat digunakan di server production.
 
 ### 4. Permission Folder (Linux VPS)
 ```bash

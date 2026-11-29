@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
@@ -22,20 +23,45 @@ class DatabaseSeeder extends Seeder
             );
         }
 
-        // Seed initial Super Admin user
-        DB::table('users')->updateOrInsert(
-            ['username' => 'mashudi'],
+        $passwordHash = Hash::make('simonpc');
+        $now = now();
+
+        $users = [
             [
                 'role_id' => 1,
-                'full_name' => 'mashudi',
-                'email' => 'masamasmas88@gmail.com',
-                'password' => \Illuminate\Support\Facades\Hash::make('mashudi123'),
-                'is_active' => true,
-                'failed_attempts' => 0,
-                'locked_until' => null,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]
-        );
+                'full_name' => 'Super Admin',
+                'username' => 'superadmin',
+                'email' => 'superadmin@simonpc.com',
+            ],
+            [
+                'role_id' => 2,
+                'full_name' => 'Administrator',
+                'username' => 'admin',
+                'email' => 'admin@simonpc.com',
+            ],
+            [
+                'role_id' => 3,
+                'full_name' => 'Viewer',
+                'username' => 'viewer',
+                'email' => 'viewer@simonpc.com',
+            ],
+        ];
+
+        foreach ($users as $user) {
+            DB::table('users')->updateOrInsert(
+                ['username' => $user['username']],
+                [
+                    'role_id' => $user['role_id'],
+                    'full_name' => $user['full_name'],
+                    'email' => $user['email'],
+                    'password' => $passwordHash,
+                    'is_active' => true,
+                    'failed_attempts' => 0,
+                    'locked_until' => null,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]
+            );
+        }
     }
 }
