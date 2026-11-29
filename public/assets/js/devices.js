@@ -220,7 +220,7 @@
 
         const ipField = deviceForm?.querySelector('[name="ip_address"]');
         if (ipField) {
-            ipField.required = !isEdit;
+            ipField.required = false;
         }
     }
 

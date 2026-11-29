@@ -110,9 +110,9 @@
                             <label class="form-label">MAC Address</label>
                             <input type="text" name="mac_address" class="form-control">
                         </div>
-                        <div class="col-md-6 device-basic-field">
+                        <div class="col-md-6 device-advanced-field">
                             <label class="form-label">IP Address</label>
-                            <input type="text" name="ip_address" class="form-control" required>
+                            <input type="text" name="ip_address" class="form-control">
                         </div>
                         <div class="col-md-6 device-basic-field">
                             <label class="form-label">Server / Agent URL</label>
