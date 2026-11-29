@@ -291,6 +291,20 @@
     gap: 1.25rem;
 }
 
+@media (max-width: 575.98px) {
+    .monitoring-card-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.9rem;
+    }
+
+    #refreshHistoryBtn,
+    #refreshMonitoringBtn {
+        min-width: auto;
+        padding: 0.5rem 0.95rem;
+        font-size: 0.82rem;
+    }
+}
+
 .monitor-device-card {
     background: #ffffff;
     border-radius: 24px;
