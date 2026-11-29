@@ -81,11 +81,14 @@ if (-not \$PythonInfo) {
 \$RunnerExe = if (Test-Path \$PythonwCandidate) { \$PythonwCandidate } else { \$PythonExe }
 
 Write-Host '[SIMON-PC] Memeriksa dependensi Python...' -ForegroundColor Cyan
-& \$PythonExe -c "import psutil, PIL, pyautogui" 2>\$null
+\$PrevEap = \$ErrorActionPreference
+\$ErrorActionPreference = 'Continue'
+& \$PythonExe -c "import importlib.util, sys; missing = [m for m in ('psutil','PIL','pyautogui') if importlib.util.find_spec(m) is None]; sys.exit(1 if missing else 0)"
 if (\$LASTEXITCODE -ne 0) {
     Write-Host '[SIMON-PC] Menginstall dependensi (psutil, pillow, pyautogui)...' -ForegroundColor Yellow
     & \$PythonExe -m pip install --quiet -r (Join-Path \$AgentDir 'requirements.txt')
 }
+\$ErrorActionPreference = \$PrevEap
 
 # Hentikan instance agent lama jika sudah berjalan
 Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object {
