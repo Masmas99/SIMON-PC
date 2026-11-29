@@ -47,15 +47,18 @@ Route::middleware('auth')->group(function () {
 
     // Internal AJAX endpoints
     Route::prefix('ajax')->group(function () {
-        Route::match(['get', 'post'], '/dashboard', [DashboardAjaxController::class, 'handle']);
-        Route::match(['get', 'post'], '/devices', [DeviceAjaxController::class, 'handle']);
-        Route::match(['get', 'post'], '/monitoring', [MonitoringAjaxController::class, 'handle']);
-        Route::match(['get', 'post'], '/hardware', [InventoryAjaxController::class, 'hardware']);
-        Route::match(['get', 'post'], '/software', [InventoryAjaxController::class, 'software']);
-        Route::match(['get', 'post'], '/alerts', [AlertAjaxController::class, 'handle']);
-        Route::match(['get', 'post'], '/commands', [CommandAjaxController::class, 'handle']);
-        Route::match(['get', 'post'], '/master', [MasterAjaxController::class, 'handle'])
-            ->middleware('role:super_admin,admin');
+        Route::get('/dashboard', [DashboardAjaxController::class, 'handle']);
+        Route::get('/devices', [DeviceAjaxController::class, 'handle']);
+        Route::post('/devices', [DeviceAjaxController::class, 'handle']);
+        Route::get('/monitoring', [MonitoringAjaxController::class, 'handle']);
+        Route::get('/hardware', [InventoryAjaxController::class, 'hardware']);
+        Route::get('/software', [InventoryAjaxController::class, 'software']);
+        Route::get('/alerts', [AlertAjaxController::class, 'handle']);
+        Route::post('/alerts', [AlertAjaxController::class, 'handle']);
+        Route::get('/commands', [CommandAjaxController::class, 'handle']);
+        Route::post('/commands', [CommandAjaxController::class, 'handle']);
+        Route::get('/master', [MasterAjaxController::class, 'handle'])->middleware('role:super_admin,admin');
+        Route::post('/master', [MasterAjaxController::class, 'handle'])->middleware('role:super_admin,admin');
         Route::post('/settings', [SettingsAjaxController::class, 'updatePassword']);
     });
 });
