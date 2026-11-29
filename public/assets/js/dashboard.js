@@ -55,14 +55,14 @@
 
         // Gradient Biru Presisi (Perangkat Online)
         const gradientOnline = ctx.createLinearGradient(0, 0, 0, 300);
-        gradientOnline.addColorStop(0, 'rgba(37, 99, 235, 0.9)');
-        gradientOnline.addColorStop(0.7, 'rgba(59, 130, 246, 0.45)');
-        gradientOnline.addColorStop(1, 'rgba(59, 130, 246, 0.04)');
+        gradientOnline.addColorStop(0, 'rgba(37, 99, 235, 0.95)');
+        gradientOnline.addColorStop(0.7, 'rgba(59, 130, 246, 0.6)');
+        gradientOnline.addColorStop(1, 'rgba(59, 130, 246, 0.05)');
 
-        // Gradient Abu-Abu Soft (Perangkat Offline)
+        // Gradient Abu-Abu Soft (Perangkat Offline) Sebagai Layer Belakang
         const gradientOffline = ctx.createLinearGradient(0, 0, 0, 300);
-        gradientOffline.addColorStop(0, 'rgba(148, 163, 184, 0.5)');
-        gradientOffline.addColorStop(1, 'rgba(226, 232, 240, 0.05)');
+        gradientOffline.addColorStop(0, 'rgba(156, 163, 175, 0.7)');
+        gradientOffline.addColorStop(1, 'rgba(229, 231, 235, 0.1)');
 
         if (cpuRamChart) {
             cpuRamChart.data.labels = labels;
@@ -82,30 +82,30 @@
                         data: onlineData,
                         borderColor: '#2563eb',
                         backgroundColor: gradientOnline,
-                        borderWidth: 2.5,
-                        pointRadius: 2,
+                        borderWidth: 2,
+                        pointRadius: 0,
                         pointHoverRadius: 6,
-                        pointBackgroundColor: '#2563eb',
                         pointHoverBackgroundColor: '#2563eb',
                         pointHoverBorderColor: '#ffffff',
                         pointHoverBorderWidth: 2,
-                        tension: 0.4,
+                        tension: 0.45,
                         fill: true,
+                        spanGaps: true,
                     },
                     {
                         label: 'Perangkat Offline',
                         data: offlineData,
-                        borderColor: '#94a3b8',
+                        borderColor: '#9ca3af',
                         backgroundColor: gradientOffline,
                         borderWidth: 2,
-                        borderDash: [5, 5],
                         pointRadius: 0,
-                        pointHoverRadius: 5,
-                        pointHoverBackgroundColor: '#94a3b8',
+                        pointHoverRadius: 6,
+                        pointHoverBackgroundColor: '#9ca3af',
                         pointHoverBorderColor: '#ffffff',
                         pointHoverBorderWidth: 2,
-                        tension: 0.4,
+                        tension: 0.45,
                         fill: true,
+                        spanGaps: true,
                     },
                 ],
             },
@@ -135,19 +135,9 @@
                         }
                     },
                     y: {
-                        display: true,
+                        display: false,
                         beginAtZero: true,
-                        suggestedMax: 5,
-                        grid: {
-                            color: 'rgba(226, 232, 240, 0.6)',
-                            drawBorder: false
-                        },
-                        ticks: {
-                            stepSize: 1,
-                            precision: 0,
-                            color: '#94a3b8',
-                            font: { size: 11, weight: '500' }
-                        }
+                        grid: { display: false }
                     },
                 },
                 plugins: {
