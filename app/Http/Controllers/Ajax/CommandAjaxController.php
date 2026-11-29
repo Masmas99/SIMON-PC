@@ -39,12 +39,22 @@ class CommandAjaxController extends Controller
 
     private function create(Request $request): JsonResponse
     {
-        $deviceId = (int) $request->input('device_id', 0);
+        $rawDeviceId = $request->input('device_id');
         $commandType = (string) $request->input('command_type', '');
         $payload = $request->input('payload');
 
-        if ($deviceId <= 0 || $commandType === '') {
+        if (($rawDeviceId === null || $rawDeviceId === '') || $commandType === '') {
             return response()->json(['success' => false, 'message' => 'device_id dan command_type diperlukan.', 'data' => null], 400);
+        }
+
+        // Broadcast ke semua device (atau semua device online)
+        if ($rawDeviceId === 'all' || $rawDeviceId === 'all_online') {
+            return $this->createBulk($rawDeviceId, $commandType, $payload);
+        }
+
+        $deviceId = (int) $rawDeviceId;
+        if ($deviceId <= 0) {
+            return response()->json(['success' => false, 'message' => 'device_id tidak valid.', 'data' => null], 400);
         }
 
         $targetDevice = Device::where('id', $deviceId)->where('is_active', true)->first();
@@ -103,6 +113,91 @@ class CommandAjaxController extends Controller
             'status' => 'pending',
         ]);
 
-        return response()->json(['success' => true, 'message' => 'OK', 'data' => ['command_id' => $command->id]]);
+        return response()->json(['success' => true, 'message' => 'Perintah berhasil dikirim ke device.', 'data' => ['command_id' => $command->id]]);
+    }
+
+    private function createBulk(string $scope, string $commandType, mixed $payload): JsonResponse
+    {
+        $userId = Auth::id();
+        $normalizedPayload = ($payload !== null && $payload !== '') ? (string) $payload : null;
+
+        if ($commandType === 'wake') {
+            $relayDevice = Device::where('is_active', true)
+                ->where('status', 'online')
+                ->orderByDesc('last_seen_at')
+                ->first();
+
+            if (! $relayDevice) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Tidak ada PC Online di LAN untuk meneruskan paket Wake-on-LAN.',
+                    'data' => null,
+                ], 400);
+            }
+
+            $offlineTargets = Device::where('is_active', true)
+                ->where('status', 'offline')
+                ->whereNotNull('mac_address')
+                ->where('mac_address', '!=', '')
+                ->get(['id', 'mac_address']);
+
+            if ($offlineTargets->isEmpty()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Tidak ada device offline yang memiliki MAC Address.',
+                    'data' => null,
+                ], 400);
+            }
+
+            $now = now();
+            $rows = $offlineTargets->map(fn ($d) => [
+                'device_id' => $relayDevice->id,
+                'user_id' => $userId,
+                'command_type' => 'wake',
+                'payload' => $d->mac_address,
+                'status' => 'pending',
+                'created_at' => $now,
+            ])->all();
+
+            Command::insert($rows);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Perintah Wake-on-LAN dikirim untuk ' . count($rows) . " device offline melalui relay {$relayDevice->hostname}.",
+                'data' => ['count' => count($rows)],
+            ]);
+        }
+
+        $query = Device::where('is_active', true);
+        if ($scope === 'all_online') {
+            $query->where('status', 'online');
+        }
+
+        $deviceIds = $query->pluck('id');
+        if ($deviceIds->isEmpty()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tidak ada device yang sesuai untuk dikirimi perintah.',
+                'data' => null,
+            ], 400);
+        }
+
+        $now = now();
+        $rows = $deviceIds->map(fn ($id) => [
+            'device_id' => $id,
+            'user_id' => $userId,
+            'command_type' => $commandType,
+            'payload' => $normalizedPayload,
+            'status' => 'pending',
+            'created_at' => $now,
+        ])->all();
+
+        Command::insert($rows);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Perintah berhasil dikirim ke ' . count($rows) . ' device.',
+            'data' => ['count' => count($rows)],
+        ]);
     }
 }

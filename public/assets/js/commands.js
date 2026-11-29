@@ -113,7 +113,13 @@
                     return;
                 }
 
-                select.innerHTML = rows.map((row) => {
+                const onlineCount = rows.filter((r) => String(r.status).toLowerCase() === 'online').length;
+                const bulkOptions = [
+                    `<option value="all">Semua Device (${rows.length} device)</option>`,
+                    `<option value="all_online">Semua Device Online (${onlineCount} online)</option>`,
+                ].join('');
+
+                select.innerHTML = bulkOptions + rows.map((row) => {
                     return `<option value="${escapeHtml(row.id)}">${escapeHtml(row.hostname)} (${escapeHtml(row.status)})</option>`;
                 }).join('');
             })
@@ -203,18 +209,23 @@
                     return;
                 }
 
+                const targetDeviceId = (deviceId === 'all' || deviceId === 'all_online') ? deviceId : Number(deviceId);
+
                 fetchJson(window.edmmsBaseUrl + '/ajax/commands?action=create', {
                     method: 'POST',
-                    body: JSON.stringify({ device_id: Number(deviceId), command_type: commandType, payload }),
+                    body: JSON.stringify({ device_id: targetDeviceId, command_type: commandType, payload }),
                     headers: { 'Content-Type': 'application/json' },
                 })
-                    .then(() => {
+                    .then((resData) => {
                         loadCommands();
                         form.reset();
+                        const countMsg = resData && resData.count
+                            ? `Perintah berhasil dikirim ke ${resData.count} device.`
+                            : 'Perintah berhasil dikirim ke device.';
                         Swal.fire({
                             icon: 'success',
                             title: 'Terkirim',
-                            text: 'Perintah berhasil dikirim ke device.',
+                            text: countMsg,
                         });
                     })
                     .catch((error) => {
