@@ -428,7 +428,9 @@ class AgentController extends Controller
             $updates['public_ip'] = $ip;
         }
 
+        $previousPublicIp = $device->public_ip;
         $device->update($updates);
+        $ipChanged = $previousPublicIp !== $device->public_ip;
 
         if (
             isset($data['latitude'], $data['longitude'])
@@ -442,7 +444,7 @@ class AgentController extends Controller
                 isset($data['location_label']) ? (string) $data['location_label'] : null
             );
         } else {
-            GeoLocationService::syncDeviceLocation($device);
+            GeoLocationService::syncDeviceLocation($device, $ipChanged);
         }
 
         AlertService::resolveAlertsByType($device->id, ['device_offline', 'agent_offline']);

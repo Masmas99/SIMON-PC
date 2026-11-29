@@ -28,6 +28,7 @@ import urllib.request
 import urllib.parse
 import urllib.error
 import logging
+import threading
 
 
 from dataclasses import dataclass
@@ -138,8 +139,12 @@ class EDMMSAgent:
 
         self.last_time=time.time()
         self._cached_public_ip = None
+        self._last_public_ip_check = 0
+        self._last_local_ip = None
         self._cached_location = None
         self._last_location_check = 0
+        self._location_lock = threading.Lock()
+        self._location_thread_running = False
 
 
 
@@ -603,8 +608,15 @@ class EDMMSAgent:
             return None
 
     def get_public_ip(self):
-        if self._cached_public_ip:
+        now = time.time()
+        local_ip = self.get_ip()
+        local_changed = (self._last_local_ip is not None and local_ip != self._last_local_ip)
+        self._last_local_ip = local_ip
+
+        if self._cached_public_ip and not local_changed and (now - self._last_public_ip_check < 120):
             return self._cached_public_ip
+
+        self._last_public_ip_check = now
         try:
             with urllib.request.urlopen("https://api.ipify.org", timeout=3) as resp:
                 ip = resp.read().decode().strip()
@@ -613,17 +625,11 @@ class EDMMSAgent:
                     return ip
         except Exception:
             pass
-        return None
+        return self._cached_public_ip
 
-    def get_device_location(self):
-        now = time.time()
-        retry_interval = 600 if self._cached_location else 60
-        if now - self._last_location_check < retry_interval:
-            return self._cached_location
-        self._last_location_check = now
-
+    def _fetch_windows_location(self):
         if platform.system() != "Windows":
-            return self._cached_location
+            return None
 
         ps_script = (
             "Add-Type -AssemblyName System.Device; "
@@ -653,11 +659,49 @@ class EDMMSAgent:
                 lat = float(lat_str.strip())
                 lng = float(lng_str.strip())
                 if -90.0 <= lat <= 90.0 and -180.0 <= lng <= 180.0:
-                    self._cached_location = (round(lat, 7), round(lng, 7))
+                    return (round(lat, 7), round(lng, 7))
         except Exception as exc:
             logging.debug("Windows Location tidak tersedia: %s", exc)
 
-        return self._cached_location
+        return None
+
+    def _refresh_location_bg(self):
+        try:
+            loc = self._fetch_windows_location()
+            if loc:
+                with self._location_lock:
+                    self._cached_location = loc
+        finally:
+            with self._location_lock:
+                self._location_thread_running = False
+
+    def get_device_location(self):
+        now = time.time()
+        with self._location_lock:
+            cached = self._cached_location
+            is_first = (self._last_location_check == 0)
+            elapsed = now - self._last_location_check
+            running = self._location_thread_running
+
+        # On first call (startup/register), fetch synchronously so initial location is immediately accurate
+        if is_first:
+            self._last_location_check = now
+            loc = self._fetch_windows_location()
+            if loc:
+                with self._location_lock:
+                    self._cached_location = loc
+                return loc
+            return cached
+
+        # Afterward, refresh in background every 60 seconds so movement updates live without blocking metrics
+        if elapsed >= 60 and not running:
+            with self._location_lock:
+                self._last_location_check = now
+                self._location_thread_running = True
+            t = threading.Thread(target=self._refresh_location_bg, daemon=True)
+            t.start()
+
+        return cached
 
     def send_wol_magic_packet(self, mac_address):
         cleaned = str(mac_address or "").replace(":", "").replace("-", "").replace(".", "").strip()

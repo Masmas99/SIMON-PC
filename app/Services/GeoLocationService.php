@@ -116,12 +116,12 @@ class GeoLocationService
             return;
         }
 
-        // Skip redundant reverse geocode if coordinates barely moved (~25m) and already GPS
+        // Skip redundant reverse geocode if coordinates barely moved (~15m) and already GPS
         $sameSpot = $device->location_source === 'gps'
             && $device->latitude !== null
             && $device->longitude !== null
-            && abs((float) $device->latitude - $lat) < 0.00025
-            && abs((float) $device->longitude - $lng) < 0.00025;
+            && abs((float) $device->latitude - $lat) < 0.00015
+            && abs((float) $device->longitude - $lng) < 0.00015;
 
         if ($sameSpot && ! empty($device->location_label)) {
             return;
@@ -141,13 +141,13 @@ class GeoLocationService
         ]);
     }
 
-    public static function syncDeviceLocation(Device $device): void
+    public static function syncDeviceLocation(Device $device, bool $forceRefreshIp = false): void
     {
         if ($device->location_source === 'manual' || $device->location_source === 'gps') {
             return;
         }
 
-        if ($device->latitude !== null && $device->longitude !== null) {
+        if (! $forceRefreshIp && $device->latitude !== null && $device->longitude !== null) {
             return;
         }
 

@@ -7,6 +7,7 @@
     let markersById = {};
     let allDevices = [];
     let canEdit = false;
+    let hasInitialFit = false;
 
     // Pin picker state
     let pickingDevice = null;
@@ -261,13 +262,14 @@
         });
 
         if (countEl) {
-            countEl.innerHTML = `<i class="bi bi-pin-map"></i> ${bounds.length} / ${filtered.length} device terpetakan`;
+            countEl.innerHTML = `<i class="bi bi-broadcast text-success"></i> Live &middot; ${bounds.length} / ${filtered.length} device terpetakan`;
         }
 
-        if (!pickingDevice) {
+        if (!pickingDevice && !hasInitialFit && bounds.length > 0) {
+            hasInitialFit = true;
             if (bounds.length === 1) {
                 map.setView(bounds[0], 15);
-            } else if (bounds.length > 1) {
+            } else {
                 map.fitBounds(bounds, { padding: [40, 40], maxZoom: 15 });
             }
         }
@@ -365,9 +367,18 @@
             updatePickerMarker(e.latlng.lat, e.latlng.lng, false);
         });
 
-        document.getElementById('mapSearchInput')?.addEventListener('input', renderMapAndList);
-        document.getElementById('mapStatusFilter')?.addEventListener('change', renderMapAndList);
-        document.getElementById('refreshMapBtn')?.addEventListener('click', loadMapDevices);
+        document.getElementById('mapSearchInput')?.addEventListener('input', function () {
+            hasInitialFit = false;
+            renderMapAndList();
+        });
+        document.getElementById('mapStatusFilter')?.addEventListener('change', function () {
+            hasInitialFit = false;
+            renderMapAndList();
+        });
+        document.getElementById('refreshMapBtn')?.addEventListener('click', function () {
+            hasInitialFit = false;
+            loadMapDevices();
+        });
 
         // Pin picker controls
         document.getElementById('pinCoordsInput')?.addEventListener('change', function () {
@@ -441,6 +452,6 @@
             if (!pickingDevice) {
                 loadMapDevices();
             }
-        }, 30000);
+        }, 10000);
     });
 })();
