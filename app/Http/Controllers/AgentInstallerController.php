@@ -48,7 +48,8 @@ class AgentInstallerController extends Controller
             abort(403, 'Kredensial device tidak valid.');
         }
 
-        $serverUrl = rtrim($request->getSchemeAndHttpHost(), '/');
+        $serverUrl = rtrim((string) ($device->server_url ?: $request->getSchemeAndHttpHost()), '/');
+        $serverUrl = preg_replace('#/agent$#i', '', $serverUrl) ?? $serverUrl;
         $masterKey = (string) config('edmms.agent_master_key');
 
         $script = <<<PS1

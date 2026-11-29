@@ -114,6 +114,11 @@
                             <label class="form-label">IP Address</label>
                             <input type="text" name="ip_address" class="form-control" required>
                         </div>
+                        <div class="col-md-6 device-basic-field">
+                            <label class="form-label">Server / Agent URL</label>
+                            <input type="url" name="server_url" class="form-control"
+                                placeholder="https://mashudicloud.me/agent/">
+                        </div>
                         <div class="col-md-6 device-advanced-field">
                             <label class="form-label">Public IP</label>
                             <input type="text" name="public_ip" class="form-control">

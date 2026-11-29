@@ -271,6 +271,7 @@
         setField('mac_address', device.mac_address);
         setField('ip_address', device.ip_address);
         setField('public_ip', device.public_ip);
+        setField('server_url', device.server_url);
         setField('os_name', device.os_name);
         setField('os_version', device.os_version);
         setField('os_build', device.os_build);
@@ -357,7 +358,8 @@
     }
 
     function formatConnectCommand(device) {
-        const serverUrl = (window.edmmsServerUrl || window.edmmsBaseUrl || '').replace(/\/+$/, '');
+        const rawUrl = (device.server_url || window.edmmsServerUrl || window.edmmsBaseUrl || '').trim();
+        const serverUrl = rawUrl.replace(/\/+$/, '').replace(/\/agent$/i, '');
 
         if (!serverUrl || !device.agent_uuid || !device.api_token) {
             return null;

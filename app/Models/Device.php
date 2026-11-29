@@ -18,6 +18,7 @@ class Device extends Model
         'mac_address',
         'ip_address',
         'public_ip',
+        'server_url',
         'os_name',
         'os_version',
         'os_build',

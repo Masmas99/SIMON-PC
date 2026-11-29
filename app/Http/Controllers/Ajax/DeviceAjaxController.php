@@ -32,7 +32,7 @@ class DeviceAjaxController extends Controller
             ->where('d.is_active', 1)
             ->select(
                 'd.id', 'd.agent_uuid', 'd.hostname', 'd.computer_name',
-                'd.mac_address', 'd.ip_address', 'd.public_ip', 'd.os_name',
+                'd.mac_address', 'd.ip_address', 'd.public_ip', 'd.server_url', 'd.os_name',
                 'd.os_version', 'd.agent_version', 'd.status', 'd.last_seen_at',
                 'd.registered_at', 'd.employee_id', 'e.full_name as employee_name'
             );
@@ -77,7 +77,7 @@ class DeviceAjaxController extends Controller
             ->where('d.is_active', 1)
             ->select(
                 'd.id', 'd.agent_uuid', 'd.api_token', 'd.hostname', 'd.computer_name',
-                'd.mac_address', 'd.ip_address', 'd.public_ip', 'd.os_name', 'd.os_version',
+                'd.mac_address', 'd.ip_address', 'd.public_ip', 'd.server_url', 'd.os_name', 'd.os_version',
                 'd.os_build', 'd.serial_number', 'd.agent_version', 'd.status', 'd.last_seen_at',
                 'd.registered_at', 'd.employee_id', 'e.full_name as employee_name'
             )
@@ -115,6 +115,7 @@ class DeviceAjaxController extends Controller
             'mac_address' => ($body['mac_address'] ?? '') !== '' ? (string) $body['mac_address'] : null,
             'ip_address' => ($body['ip_address'] ?? '') !== '' ? (string) $body['ip_address'] : null,
             'public_ip' => ($body['public_ip'] ?? '') !== '' ? (string) $body['public_ip'] : null,
+            'server_url' => $this->normalizeServerUrl($body['server_url'] ?? null),
             'os_name' => ($body['os_name'] ?? '') !== '' ? (string) $body['os_name'] : null,
             'os_version' => ($body['os_version'] ?? '') !== '' ? (string) $body['os_version'] : null,
             'os_build' => ($body['os_build'] ?? '') !== '' ? (string) $body['os_build'] : null,
@@ -152,6 +153,7 @@ class DeviceAjaxController extends Controller
             'mac_address' => ($body['mac_address'] ?? '') !== '' ? (string) $body['mac_address'] : null,
             'ip_address' => ($body['ip_address'] ?? '') !== '' ? (string) $body['ip_address'] : null,
             'public_ip' => ($body['public_ip'] ?? '') !== '' ? (string) $body['public_ip'] : null,
+            'server_url' => $this->normalizeServerUrl($body['server_url'] ?? null),
             'os_name' => ($body['os_name'] ?? '') !== '' ? (string) $body['os_name'] : null,
             'os_version' => ($body['os_version'] ?? '') !== '' ? (string) $body['os_version'] : null,
             'os_build' => ($body['os_build'] ?? '') !== '' ? (string) $body['os_build'] : null,
@@ -176,5 +178,18 @@ class DeviceAjaxController extends Controller
         }
 
         return response()->json(['success' => true, 'message' => 'OK', 'data' => ['device_id' => $deviceId]]);
+    }
+
+    private function normalizeServerUrl(mixed $value): ?string
+    {
+        $url = trim((string) ($value ?? ''));
+        if ($url === '') {
+            return null;
+        }
+
+        $url = rtrim($url, '/');
+        $url = preg_replace('#/agent$#i', '', $url) ?? $url;
+
+        return $url !== '' ? $url : null;
     }
 }
