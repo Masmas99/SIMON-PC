@@ -79,6 +79,30 @@ class CommandAjaxController extends Controller
                 ->first();
 
             if (! $relayDevice) {
+                // Fallback: kirim Magic Packet langsung dari server lokal (berfungsi jika server berada di LAN yang sama, misal Laragon)
+                if ($this->sendDirectWolPacket($mac, $targetDevice->ip_address)) {
+                    $command = Command::create([
+                        'device_id' => $targetDevice->id,
+                        'user_id' => Auth::id(),
+                        'command_type' => 'wake',
+                        'payload' => $mac,
+                        'status' => 'executed',
+                        'result_message' => "Magic Packet WoL ({$mac}) dikirim langsung dari server lokal.",
+                        'sent_at' => now(),
+                        'executed_at' => now(),
+                    ]);
+
+                    return response()->json([
+                        'success' => true,
+                        'message' => "Magic Packet Wake-on-LAN ({$mac}) dikirim langsung dari server. Catatan: jika diakses dari Cloud VPS, tetap diperlukan minimal 1 PC Online di LAN yang sama sebagai relay.",
+                        'data' => [
+                            'command_id' => $command->id,
+                            'relay_device' => 'direct-server',
+                            'target_mac' => $mac,
+                        ],
+                    ]);
+                }
+
                 return response()->json([
                     'success' => false,
                     'message' => 'Tidak ada PC lain yang sedang Online di LAN untuk meneruskan paket Wake-on-LAN.',
@@ -199,5 +223,46 @@ class CommandAjaxController extends Controller
             'message' => 'Perintah berhasil dikirim ke ' . count($rows) . ' device.',
             'data' => ['count' => count($rows)],
         ]);
+    }
+
+    private function sendDirectWolPacket(string $macAddress, ?string $targetIp = null): bool
+    {
+        $cleaned = preg_replace('/[^0-9A-Fa-f]/', '', $macAddress) ?? '';
+        if (strlen($cleaned) !== 12) {
+            return false;
+        }
+
+        $macBytes = @hex2bin($cleaned);
+        if ($macBytes === false) {
+            return false;
+        }
+
+        $packet = str_repeat("\xFF", 6) . str_repeat($macBytes, 16);
+        $broadcastTargets = ['255.255.255.255'];
+
+        if ($targetIp && filter_var($targetIp, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+            $parts = explode('.', $targetIp);
+            if (count($parts) === 4 && $parts[0] !== '127') {
+                $broadcastTargets[] = "{$parts[0]}.{$parts[1]}.{$parts[2]}.255";
+            }
+        }
+
+        $sent = false;
+        if (function_exists('socket_create')) {
+            $sock = @socket_create(AF_INET, SOCK_DGRAM, SOL_UDP);
+            if ($sock !== false) {
+                @socket_set_option($sock, SOL_SOCKET, SO_BROADCAST, 1);
+                foreach (array_unique($broadcastTargets) as $target) {
+                    foreach ([9, 7] as $port) {
+                        if (@socket_sendto($sock, $packet, strlen($packet), 0, $target, $port) !== false) {
+                            $sent = true;
+                        }
+                    }
+                }
+                @socket_close($sock);
+            }
+        }
+
+        return $sent;
     }
 }

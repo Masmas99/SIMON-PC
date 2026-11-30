@@ -59,7 +59,7 @@ except ImportError:
 
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-AGENT_VERSION = "1.3.0"
+AGENT_VERSION = "1.3.1"
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0) if platform.system() == "Windows" else 0
 
 logging.basicConfig(
@@ -617,6 +617,25 @@ class EDMMSAgent:
 
     def get_mac(self):
         try:
+            active_ip = self.get_ip()
+            if_addrs = psutil.net_if_addrs()
+            af_link = getattr(psutil, "AF_LINK", None)
+            if af_link is not None:
+                # 1. Prefer MAC of the interface owning the active IPv4 address
+                for iface, addrs in if_addrs.items():
+                    has_active_ip = any(
+                        a.family == socket.AF_INET and a.address == active_ip
+                        for a in addrs
+                    )
+                    if has_active_ip:
+                        for a in addrs:
+                            if a.family == af_link and a.address:
+                                mac = a.address.replace("-", ":").upper()
+                                if len(mac.replace(":", "")) == 12 and mac != "00:00:00:00:00:00":
+                                    return mac
+        except Exception:
+            pass
+        try:
             node = uuid.getnode()
             return ":".join(f"{(node >> shift) & 0xFF:02X}" for shift in range(40, -1, -8))
         except Exception:
@@ -724,10 +743,29 @@ class EDMMSAgent:
             raise Exception("Format MAC Address tidak valid (contoh: AA:BB:CC:DD:EE:FF)")
         mac_bytes = bytes.fromhex(cleaned)
         packet = b"\xff" * 6 + mac_bytes * 16
+
+        targets = {"255.255.255.255"}
+        try:
+            for addrs in psutil.net_if_addrs().values():
+                for a in addrs:
+                    if a.family == socket.AF_INET and a.address and not a.address.startswith("127."):
+                        if getattr(a, "broadcast", None):
+                            targets.add(a.broadcast)
+                        else:
+                            parts = a.address.split(".")
+                            if len(parts) == 4:
+                                targets.add(f"{parts[0]}.{parts[1]}.{parts[2]}.255")
+        except Exception:
+            pass
+
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
             sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
-            sock.sendto(packet, ("255.255.255.255", 9))
-            sock.sendto(packet, ("255.255.255.255", 7))
+            for target in targets:
+                for port in (9, 7):
+                    try:
+                        sock.sendto(packet, (target, port))
+                    except Exception:
+                        pass
 
     def self_uninstall(self):
         logging.info("Device dihapus dari server. Memulai auto-uninstall dari Windows Startup...")
