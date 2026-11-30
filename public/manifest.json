@@ -1,0 +1,48 @@
+{
+    "name": "SIMON-PC — Sistem Informasi Monitoring PC",
+    "short_name": "SIMON-PC",
+    "description": "Platform pemantauan & manajemen perangkat komputer endpoint secara realtime.",
+    "id": "/",
+    "start_url": "/dashboard",
+    "scope": "/",
+    "display": "standalone",
+    "orientation": "portrait-primary",
+    "background_color": "#eef2f9",
+    "theme_color": "#2563eb",
+    "lang": "id",
+    "categories": ["utilities", "productivity"],
+    "icons": [
+        {
+            "src": "/img/pwa-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "any maskable"
+        },
+        {
+            "src": "/img/pwa-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any maskable"
+        }
+    ],
+    "shortcuts": [
+        {
+            "name": "Dashboard",
+            "short_name": "Dashboard",
+            "url": "/dashboard",
+            "icons": [{ "src": "/img/pwa-192.png", "sizes": "192x192", "type": "image/png" }]
+        },
+        {
+            "name": "Devices",
+            "short_name": "Devices",
+            "url": "/devices",
+            "icons": [{ "src": "/img/pwa-192.png", "sizes": "192x192", "type": "image/png" }]
+        },
+        {
+            "name": "Lokasi (Map)",
+            "short_name": "Map",
+            "url": "/monitoring/map",
+            "icons": [{ "src": "/img/pwa-192.png", "sizes": "192x192", "type": "image/png" }]
+        }
+    ]
+}

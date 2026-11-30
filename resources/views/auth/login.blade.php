@@ -19,6 +19,13 @@
     <meta name="twitter:title" content="{{ config('edmms.short_name') }} - {{ config('edmms.app_name') }}">
     <meta name="twitter:description" content="{{ config('edmms.app_name') }}">
     <meta name="twitter:image" content="https://mashudicloud.me/img/og-logo.png">
+    <meta name="theme-color" content="#2563eb">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="{{ config('edmms.short_name') }}">
+    <link rel="manifest" href="{{ asset('manifest.json') }}">
+    <link rel="apple-touch-icon" href="{{ asset('img/pwa-192.png') }}">
     <link rel="icon" type="image/png" href="{{ asset('img/simon-pc-logo.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -384,6 +391,7 @@
             }
         });
     </script>
+    <script src="{{ asset('assets/js/pwa.js') }}"></script>
 </body>
 
 </html>
