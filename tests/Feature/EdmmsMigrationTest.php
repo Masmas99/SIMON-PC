@@ -101,7 +101,7 @@ class EdmmsMigrationTest extends TestCase
             ])
             ->assertOk()
             ->assertJson(['success' => true])
-            ->assertJsonPath('data.latest_agent_version', '1.3.1');
+            ->assertJsonPath('data.latest_agent_version', '1.3.2');
 
         $device = \App\Models\Device::where('agent_uuid', $uuid)->firstOrFail();
         $this->assertSame('gps', $device->location_source);

@@ -59,7 +59,7 @@ except ImportError:
 
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-AGENT_VERSION = "1.3.1"
+AGENT_VERSION = "1.3.2"
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0) if platform.system() == "Windows" else 0
 
 logging.basicConfig(
@@ -142,6 +142,7 @@ class EDMMSAgent:
         self.last_time=time.time()
         self._cached_public_ip = None
         self._last_public_ip_check = 0
+        self._public_ip_thread_running = False
         self._last_local_ip = None
         self._cached_location = None
         self._last_location_check = 0
@@ -213,7 +214,7 @@ class EDMMSAgent:
 
                 req,
 
-                timeout=30
+                timeout=10
 
             ) as response:
 
@@ -641,24 +642,33 @@ class EDMMSAgent:
         except Exception:
             return None
 
+    def _refresh_public_ip_bg(self):
+        try:
+            with urllib.request.urlopen("https://api.ipify.org", timeout=3) as resp:
+                ip = resp.read().decode().strip()
+                if ip:
+                    self._cached_public_ip = ip
+        except Exception:
+            pass
+        finally:
+            self._public_ip_thread_running = False
+
     def get_public_ip(self):
         now = time.time()
         local_ip = self.get_ip()
         local_changed = (self._last_local_ip is not None and local_ip != self._last_local_ip)
         self._last_local_ip = local_ip
 
-        if self._cached_public_ip and not local_changed and (now - self._last_public_ip_check < 120):
-            return self._cached_public_ip
+        should_refresh = (
+            local_changed
+            or (self._cached_public_ip is None and (now - self._last_public_ip_check >= 15))
+            or (now - self._last_public_ip_check >= 120)
+        )
+        if should_refresh and not self._public_ip_thread_running:
+            self._last_public_ip_check = now
+            self._public_ip_thread_running = True
+            threading.Thread(target=self._refresh_public_ip_bg, daemon=True).start()
 
-        self._last_public_ip_check = now
-        try:
-            with urllib.request.urlopen("https://api.ipify.org", timeout=3) as resp:
-                ip = resp.read().decode().strip()
-                if ip:
-                    self._cached_public_ip = ip
-                    return ip
-        except Exception:
-            pass
         return self._cached_public_ip
 
     def _fetch_windows_location(self):
@@ -717,23 +727,12 @@ class EDMMSAgent:
             elapsed = now - self._last_location_check
             running = self._location_thread_running
 
-        # On first call (startup/register), fetch synchronously so initial location is immediately accurate
-        if is_first:
-            self._last_location_check = now
-            loc = self._fetch_windows_location()
-            if loc:
-                with self._location_lock:
-                    self._cached_location = loc
-                return loc
-            return cached
-
-        # Afterward, refresh in background every 60 seconds so movement updates live without blocking metrics
-        if elapsed >= 60 and not running:
+        # Always fetch in background so register/heartbeat is instant right after Windows boot
+        if (is_first or elapsed >= 60) and not running:
             with self._location_lock:
                 self._last_location_check = now
                 self._location_thread_running = True
-            t = threading.Thread(target=self._refresh_location_bg, daemon=True)
-            t.start()
+            threading.Thread(target=self._refresh_location_bg, daemon=True).start()
 
         return cached
 
@@ -1865,10 +1864,8 @@ class EDMMSAgent:
                 self._download_and_apply_update()
                 self.send_result(
                     command.get("command_id"),
-                    {
-                        "status": "executed",
-                        "message": "Agent berhasil diperbarui ke versi terbaru dan restart otomatis.",
-                    },
+                    "executed",
+                    "Agent berhasil diperbarui ke versi terbaru dan restart otomatis.",
                 )
                 self._restart_agent_process()
                 sys.exit(0)
@@ -2009,122 +2006,61 @@ python agent.py http://192.168.1.9/edmms KEY UUID TOKEN
 
 
 
-    try:
-
-        result = agent.register()
-
-        if result.get("data"):
-            agent.config.agent_uuid = result["data"]["agent_uuid"]
-            agent.config.api_token = result["data"]["api_token"]
-
-        print("[REGISTER] SUCCESS")
-
+    # Fast-connect startup: mark online immediately once network is ready (retry every 2s up to 30s)
+    for _ in range(15):
         try:
-            agent.upload_screenshot()
-            print("[SCREENSHOT] INITIAL UPLOAD")
+            result = agent.register()
+            if result.get("data"):
+                agent.config.agent_uuid = result["data"]["agent_uuid"]
+                agent.config.api_token = result["data"]["api_token"]
+            print("[REGISTER] SUCCESS")
+            break
         except Exception as e:
-            logging.warning("Initial screenshot upload failed: %s", e)
-
-
-    except Exception as e:
-
-        print(
-            "[REGISTER ERROR]",
-            e
-        )
-
-
-
-
+            print("[REGISTER ERROR]", e)
+            time.sleep(2)
 
     last_hardware = 0
     last_process = 0
     last_screen = 0
 
-
-
-
+    def _upload_inventory_bg():
+        try:
+            agent.upload_hardware()
+        except Exception as hw_err:
+            logging.warning("Hardware upload failed: %s", hw_err)
+        try:
+            agent.upload_software()
+        except Exception as sw_err:
+            logging.warning("Software upload failed: %s", sw_err)
 
     while True:
-
-
         try:
-
-
-            print(
-                "[HEARTBEAT]"
-            )
-
+            print("[HEARTBEAT]")
             agent.heartbeat()
-
-
-
             agent.send_status()
-
-
-
             agent.get_command()
 
-
-
-            # hardware & software 1 jam
-
+            # hardware & software 1 jam (non-blocking background thread)
             if time.time() - last_hardware > 3600:
-
-
-                agent.upload_hardware()
-
-                try:
-                    agent.upload_software()
-                except Exception as sw_err:
-                    logging.warning("Software upload failed: %s", sw_err)
-
                 last_hardware = time.time()
-
-
+                threading.Thread(target=_upload_inventory_bg, daemon=True).start()
 
             # process 1 menit
-
             if time.time() - last_process > 60:
-
-
                 agent.upload_process()
-
                 last_process = time.time()
 
-
-
             # screenshot 60 detik
-
             if time.time() - last_screen > 60:
-
-
                 agent.upload_screenshot()
-
                 last_screen = time.time()
 
-
-
-
+            time.sleep(config.interval)
 
         except Exception as e:
-
-
-            print(
-                "[AGENT ERROR]",
-                e
-            )
-
-
-            logging.error(
-                str(e)
-            )
-
-
-
-        time.sleep(
-            config.interval
-        )
+            print("[AGENT ERROR]", e)
+            logging.error(str(e))
+            time.sleep(2)
         
 if __name__ == "__main__":
 
