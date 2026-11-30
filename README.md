@@ -17,6 +17,7 @@
   <img src="https://img.shields.io/badge/Bootstrap-5.3-7952B3?style=for-the-badge&logo=bootstrap&logoColor=white" alt="Bootstrap 5" />
   <img src="https://img.shields.io/badge/Leaflet-1.9-199900?style=for-the-badge&logo=leaflet&logoColor=white" alt="Leaflet" />
   <img src="https://img.shields.io/badge/Chart.js-4-FF6384?style=for-the-badge&logo=chartdotjs&logoColor=white" alt="Chart.js" />
+  <img src="https://img.shields.io/badge/PWA-Ready-5A0FC8?style=for-the-badge&logo=pwa&logoColor=white" alt="PWA Ready" />
 </p>
 
 ---
@@ -55,7 +56,8 @@
 - **Monitoring Realtime & History** — Pemantauan status online/offline, CPU, RAM, Disk, jaringan, baterai (indikator merah untuk baterai rendah ≤ 20%), suhu, uptime, serta preview screenshot layar endpoint berzona waktu **WIB**.
 - **Peta Lokasi Device (Live Map & GPS)** — Peta interaktif berbasis **Leaflet.js + OpenStreetMap / Satelit** (`/monitoring/map`) yang otomatis melacak lokasi akurat device via **Windows Location Service (GPS/Wi-Fi)** sejak instalasi `run.ps1`, auto-update setiap perpindahan lokasi, lengkap dengan fitur **Pin Manual** & tombol **Buka di Google Maps**.
 - **Remote Commands, Broadcast & Wake-on-LAN** — Kirim perintah jarak jauh (*Restart, Shutdown, Sleep, Lock, Logoff, Popup Message, Wake-on-LAN*) ke 1 perangkat, **Semua Device**, atau **Semua Device Online**, lengkap dengan popup notifikasi desktop **Claymorphism** modern dan relay **Wake-on-LAN** untuk menyalakan PC jarak jauh.
-- **Silent Auto-Start & Auto Self-Uninstall** — File agent dilayani langsung dari server Laravel via 1 baris PowerShell (`irm ... | iex`), otomatis tertanam di Windows Startup tanpa jendela CMD (`launch_silent.vbs` via `wscript.exe`), dan otomatis mencabut dirinya sendiri ketika device dihapus dari dashboard.
+- **Silent Auto-Start, Auto-Update & Self-Uninstall** — File agent dilayani langsung dari server Laravel via 1 baris PowerShell (`irm ... | iex`), tertanam di Windows Startup tanpa jendela CMD (`launch_silent.vbs`), mendukung **Auto-Update Agent 1-Klik dari Dashboard** (serta auto-update otomatis saat versi server lebih baru dengan validasi `py_compile`), dan otomatis mencabut dirinya sendiri ketika device dihapus dari dashboard.
+- **Progressive Web App (PWA)** — Dapat di-install langsung sebagai aplikasi *standalone* di Android, iOS, Windows, dan macOS lengkap dengan ikon aplikasi, *App Shortcuts* (Dashboard, Devices, Map), cache aset statis, dan halaman offline Claymorphism.
 - **Hardware & Software Inventory Lengkap** — Deteksi otomatis CPU, RAM, Disk, GPU, Motherboard, BIOS, **Monitor**, **Printer**, **Public IP**, dan seluruh **Software Terinstal** (`winreg`, 100% silent), dilengkapi dropdown pencarian (*searchable select*).
 - **Alert Engine & Auto-Prune Mingguan** — Deteksi otomatis perangkat offline & lonjakan resource (dengan resolve permanen oleh admin), serta pembersihan otomatis file screenshot setiap **hari Minggu pukul 00:00 WIB (`Asia/Jakarta`)** agar penyimpanan server tetap hemat.
 - **Manajemen Master Data & RBAC** — Manajemen Devices (hostname custom tidak tertimpa OS), Employees, Divisions, Users (`Super Admin`, `Admin`, `Viewer`), Reports, dan Settings (registrasi publik dinonaktifkan + Open Graph logo siap share).
