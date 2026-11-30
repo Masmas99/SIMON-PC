@@ -15,6 +15,19 @@ class AgentInstallerController extends Controller
         'requirements.txt',
     ];
 
+    public static function latestAgentVersion(): string
+    {
+        $path = base_path('agent' . DIRECTORY_SEPARATOR . 'agent.py');
+        if (is_file($path)) {
+            $head = @file_get_contents($path, false, null, 0, 4096);
+            if (is_string($head) && preg_match('/AGENT_VERSION\s*=\s*["\']([0-9]+\.[0-9]+\.[0-9]+)["\']/', $head, $m)) {
+                return $m[1];
+            }
+        }
+
+        return '1.3.0';
+    }
+
     public function download(string $file): BinaryFileResponse
     {
         if (! in_array($file, self::ALLOWED_FILES, true)) {

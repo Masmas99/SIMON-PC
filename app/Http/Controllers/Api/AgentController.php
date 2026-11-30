@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Http\Controllers\AgentInstallerController;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\Command;
@@ -131,6 +132,7 @@ class AgentController extends Controller
             'device_id' => $device->id,
             'status' => 'online',
             'server_time' => now()->toIso8601String(),
+            'latest_agent_version' => AgentInstallerController::latestAgentVersion(),
         ]);
     }
 

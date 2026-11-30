@@ -6,6 +6,10 @@
 ])
 
 @section('content')
+@php
+    $latestAgentVersion = \App\Http\Controllers\AgentInstallerController::latestAgentVersion();
+    $canManageAgents = auth()->user()?->hasRole(['super_admin', 'admin']) ?? false;
+@endphp
 <!-- ================= DEVICES TABLE CARD ================= -->
 <div class="row g-3 mb-3">
     <div class="col-lg-12">
@@ -17,9 +21,17 @@
                     </span>
                     <span>Daftar Perangkat</span>
                 </div>
-                <button id="addDeviceButton" type="button" class="btn btn-clay-primary">
-                    <i class="bi bi-plus-circle"></i> Tambah Device
-                </button>
+                <div class="d-flex align-items-center flex-wrap gap-2">
+                    @if ($canManageAgents)
+                    <button id="updateAllAgentsButton" type="button" class="btn btn-clay-soft"
+                        title="Kirim perintah auto-update ke semua PC Online ke versi v{{ $latestAgentVersion }}">
+                        <i class="bi bi-cloud-arrow-down-fill text-primary"></i> Update Semua Agent (v{{ $latestAgentVersion }})
+                    </button>
+                    @endif
+                    <button id="addDeviceButton" type="button" class="btn btn-clay-primary">
+                        <i class="bi bi-plus-circle"></i> Tambah Device
+                    </button>
+                </div>
             </div>
             <div class="card-body">
                 <div class="devices-filter-panel">
@@ -56,7 +68,7 @@
                 </div>
 
                 <div class="table-responsive devices-table-shell">
-                    <table class="table align-middle" id="devicesTable">
+                    <table class="table align-middle" id="devicesTable" data-latest-agent-version="{{ $latestAgentVersion }}">
                         <thead>
                             <tr>
                                 <th>Hostname</th>

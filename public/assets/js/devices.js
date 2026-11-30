@@ -86,6 +86,29 @@
             : '<span class="badge bg-secondary">Offline</span>';
     }
 
+    function compareVersions(a, b) {
+        const pa = String(a || '0').split('.').map((n) => parseInt(n, 10) || 0);
+        const pb = String(b || '0').split('.').map((n) => parseInt(n, 10) || 0);
+        const len = Math.max(pa.length, pb.length);
+        for (let i = 0; i < len; i++) {
+            if ((pa[i] || 0) !== (pb[i] || 0)) {
+                return (pa[i] || 0) - (pb[i] || 0);
+            }
+        }
+        return 0;
+    }
+
+    function renderAgentVersionBadge(version) {
+        if (!version) {
+            return '-';
+        }
+        const latest = devicesTable?.getAttribute('data-latest-agent-version') || '';
+        if (latest && compareVersions(version, latest) < 0) {
+            return `<span class="badge bg-warning text-dark" title="Versi terbaru server: v${escapeHtml(latest)}">v${escapeHtml(version)} &middot; Outdated</span>`;
+        }
+        return `<span class="badge bg-primary-subtle text-primary border border-primary-subtle">v${escapeHtml(version)}</span>`;
+    }
+
     function renderDevices(devices) {
         if (!devicesTableBody) {
             return;
@@ -105,7 +128,7 @@
                 <td>${escapeHtml(device.hostname || '-')}</td>
                 <td>${escapeHtml(device.ip_address || '-')}</td>
                 <td>${renderStatusBadge(device.status)}</td>
-                <td>${escapeHtml(device.agent_version || '-')}</td>
+                <td>${renderAgentVersionBadge(device.agent_version)}</td>
                 <td>${escapeHtml(device.last_seen_at || '-')}</td>
                 <td>${escapeHtml(device.employee_name || '-')}</td>
                 <td>
@@ -564,6 +587,52 @@
         const refreshButton = document.getElementById('deviceRefreshButton');
         if (refreshButton) {
             refreshButton.addEventListener('click', loadDevices);
+        }
+
+        const updateAllBtn = document.getElementById('updateAllAgentsButton');
+        if (updateAllBtn) {
+            updateAllBtn.addEventListener('click', async () => {
+                const latest = devicesTable?.getAttribute('data-latest-agent-version') || '';
+                const confirm = await Swal.fire({
+                    icon: 'question',
+                    title: 'Update Semua Agent Online?',
+                    text: `Semua PC yang sedang Online akan otomatis mengunduh agent v${latest} dan restart diam-diam di background.`,
+                    showCancelButton: true,
+                    confirmButtonText: 'Ya, Update Sekarang',
+                    cancelButtonText: 'Batal',
+                });
+                if (!confirm.isConfirmed) return;
+
+                updateAllBtn.disabled = true;
+                try {
+                    const res = await fetch(`${baseUrl}/ajax/commands?action=create`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'X-CSRF-TOKEN': getCsrfTokenValue(),
+                        },
+                        body: JSON.stringify({
+                            device_id: 'all_online',
+                            command_type: 'update_agent',
+                            payload: latest,
+                        }),
+                    });
+                    const json = await res.json();
+                    if (!res.ok || json.success === false) {
+                        throw new Error(json.message || 'Gagal mengirim perintah update.');
+                    }
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Perintah Update Terkirim',
+                        text: json.message || 'Semua agent online akan segera memperbarui diri secara otomatis.',
+                    });
+                } catch (err) {
+                    Swal.fire({ icon: 'error', title: 'Gagal', text: err.message });
+                } finally {
+                    updateAllBtn.disabled = false;
+                }
+            });
         }
 
         bindTableEvents();

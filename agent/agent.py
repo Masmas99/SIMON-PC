@@ -29,6 +29,7 @@ import urllib.parse
 import urllib.error
 import logging
 import threading
+import py_compile
 
 
 from dataclasses import dataclass
@@ -58,6 +59,7 @@ except ImportError:
 
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+AGENT_VERSION = "1.3.0"
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0) if platform.system() == "Windows" else 0
 
 logging.basicConfig(
@@ -145,6 +147,7 @@ class EDMMSAgent:
         self._last_location_check = 0
         self._location_lock = threading.Lock()
         self._location_thread_running = False
+        self._last_update_attempt = 0
 
 
 
@@ -286,7 +289,7 @@ class EDMMSAgent:
             "mac_address": self.get_mac(),
             "os_name": platform.system(),
             "os_version": platform.version(),
-            "agent_version": "1.2.0",
+            "agent_version": AGENT_VERSION,
         }
         loc = self.get_device_location()
         if loc:
@@ -351,6 +354,18 @@ class EDMMSAgent:
             "Heartbeat OK"
 
         )
+
+        latest = (result.get("data") or {}).get("latest_agent_version")
+        if latest and self._is_newer_version(latest):
+            now = time.time()
+            if now - self._last_update_attempt >= 600:
+                self._last_update_attempt = now
+                try:
+                    self.self_update(reason=f"Auto-update v{AGENT_VERSION} -> v{latest}")
+                except SystemExit:
+                    raise
+                except Exception as exc:
+                    logging.warning("Auto-update gagal: %s", exc)
 
 
         return result
@@ -731,6 +746,58 @@ class EDMMSAgent:
                         pass
             except Exception as exc:
                 logging.warning("Gagal menghapus startup registry: %s", exc)
+        sys.exit(0)
+
+    def _parse_version(self, version_str):
+        try:
+            return tuple(int(p) for p in str(version_str or "0").strip().split("."))
+        except Exception:
+            return (0,)
+
+    def _is_newer_version(self, remote_version):
+        return self._parse_version(remote_version) > self._parse_version(AGENT_VERSION)
+
+    def _download_and_apply_update(self):
+        base_server = self.config.server_url.rstrip("/")
+        files = ["agent.py", "popup_message.py", "requirements.txt"]
+        staged = []
+
+        for filename in files:
+            url = f"{base_server}/agent/download/{filename}"
+            tmp_path = os.path.join(BASE_DIR, f"{filename}.tmp")
+            with urllib.request.urlopen(url, timeout=20) as resp:
+                content = resp.read()
+            if not content:
+                raise Exception(f"File {filename} kosong dari server.")
+            with open(tmp_path, "wb") as fh:
+                fh.write(content)
+            if filename.endswith(".py"):
+                py_compile.compile(tmp_path, doraise=True)
+            staged.append((tmp_path, os.path.join(BASE_DIR, filename)))
+
+        for tmp_path, dest_path in staged:
+            os.replace(tmp_path, dest_path)
+
+    def _restart_agent_process(self):
+        vbs_path = os.path.join(BASE_DIR, "launch_silent.vbs")
+        if platform.system() == "Windows" and os.path.isfile(vbs_path):
+            subprocess.Popen(
+                ["wscript.exe", vbs_path],
+                cwd=BASE_DIR,
+                creationflags=NO_WINDOW,
+            )
+        else:
+            subprocess.Popen(
+                [sys.executable, os.path.abspath(__file__)] + sys.argv[1:],
+                cwd=BASE_DIR,
+                creationflags=NO_WINDOW,
+            )
+
+    def self_update(self, reason="Remote update"):
+        logging.info("Memulai update agent: %s", reason)
+        self._download_and_apply_update()
+        logging.info("Update agent selesai, memulai ulang proses agent...")
+        self._restart_agent_process()
         sys.exit(0)
             # ======================================
     # HARDWARE INFORMATION
@@ -1476,7 +1543,9 @@ class EDMMSAgent:
 
         "message",
 
-        "wake"
+        "wake",
+
+        "update_agent"
 
     ]
 
@@ -1753,6 +1822,18 @@ class EDMMSAgent:
 
             elif command_type == "wake":
                 self.send_wol_magic_packet(payload)
+
+            elif command_type == "update_agent":
+                self._download_and_apply_update()
+                self.send_result(
+                    command.get("command_id"),
+                    {
+                        "status": "executed",
+                        "message": "Agent berhasil diperbarui ke versi terbaru dan restart otomatis.",
+                    },
+                )
+                self._restart_agent_process()
+                sys.exit(0)
 
 
             result={
