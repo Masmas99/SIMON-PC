@@ -172,9 +172,6 @@
                 </div>
 
                 <div class="ms-auto d-flex align-items-center gap-2">
-                    <button class="btn btn-icon js-pwa-install-btn d-none" type="button" title="Install Aplikasi SIMON-PC" aria-label="Install Aplikasi">
-                        <i class="bi bi-download fs-5 text-primary"></i>
-                    </button>
                     <div class="dropdown">
                         <button class="btn btn-icon position-relative" type="button" id="notifDropdown"
                             data-bs-toggle="dropdown" aria-expanded="false">
