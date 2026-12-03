@@ -9,6 +9,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Illuminate\View\View;
 
 class AuthenticatedSessionController extends Controller
@@ -27,6 +28,35 @@ class AuthenticatedSessionController extends Controller
             'username.required' => 'Username dan password wajib diisi.',
             'password.required' => 'Username dan password wajib diisi.',
         ]);
+
+        $turnstileSiteKey = trim((string) config('services.turnstile.site_key', ''));
+        $turnstileSecret = trim((string) config('services.turnstile.secret_key', ''));
+        if ($turnstileSiteKey !== '' && $turnstileSecret !== '') {
+            $token = trim((string) $request->input('cf-turnstile-response', ''));
+            if ($token === '') {
+                return back()
+                    ->withInput($request->only('username', 'remember'))
+                    ->withErrors(['captcha' => 'Silakan selesaikan verifikasi Cloudflare terlebih dahulu.']);
+            }
+
+            try {
+                $verify = Http::asForm()->timeout(6)->post('https://challenges.cloudflare.com/turnstile/v0/siteverify', [
+                    'secret' => $turnstileSecret,
+                    'response' => $token,
+                    'remoteip' => $request->ip(),
+                ]);
+
+                if (! $verify->ok() || ! $verify->json('success')) {
+                    return back()
+                        ->withInput($request->only('username', 'remember'))
+                        ->withErrors(['captcha' => 'Verifikasi Cloudflare tidak valid atau kadaluarsa. Silakan coba lagi.']);
+                }
+            } catch (\Throwable) {
+                return back()
+                    ->withInput($request->only('username', 'remember'))
+                    ->withErrors(['captcha' => 'Gagal terhubung ke server verifikasi Cloudflare. Silakan coba lagi.']);
+            }
+        }
 
         $username = trim($credentials['username']);
         $password = $credentials['password'];

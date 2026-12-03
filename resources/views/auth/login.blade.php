@@ -32,6 +32,9 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+    @if (config('services.turnstile.site_key') && config('services.turnstile.secret_key'))
+        <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+    @endif
     <style>
         :root {
             --clay-bg: #eef2f7;
@@ -357,13 +360,19 @@
                     </div>
                 </div>
 
-                <div class="d-flex align-items-center justify-content-between mb-4">
+                <div class="d-flex align-items-center justify-content-between mb-3">
                     <div class="form-check m-0">
                         <input type="checkbox" class="form-check-input" id="remember" name="remember"
                             {{ old('remember') ? 'checked' : '' }}>
                         <label class="form-check-label" for="remember">Ingat selama 30 hari</label>
                     </div>
                 </div>
+
+                @if (config('services.turnstile.site_key') && config('services.turnstile.secret_key'))
+                    <div class="d-flex justify-content-center mb-3">
+                        <div class="cf-turnstile" data-sitekey="{{ config('services.turnstile.site_key') }}" data-theme="light"></div>
+                    </div>
+                @endif
 
                 <button type="submit" class="btn-clay-login">
                     <i class="bi bi-box-arrow-in-right"></i> Masuk ke Dashboard
