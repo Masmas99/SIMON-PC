@@ -4,9 +4,9 @@ use App\Http\Controllers\Api\AgentController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('agent')
-    ->middleware(['agent.key', 'throttle:120,1'])
+    ->middleware(['agent.key', 'throttle:agent-api'])
     ->group(function () {
-        Route::post('/register', [AgentController::class, 'register'])->middleware('throttle:20,1');
+        Route::post('/register', [AgentController::class, 'register'])->middleware('throttle:agent-register');
         Route::post('/heartbeat', [AgentController::class, 'heartbeat']);
         Route::post('/status', [AgentController::class, 'status']);
         Route::post('/hardware', [AgentController::class, 'hardware']);
