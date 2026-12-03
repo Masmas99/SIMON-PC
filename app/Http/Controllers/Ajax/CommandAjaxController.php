@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Ajax;
 
 use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
 use App\Models\Command;
 use App\Models\Device;
 use Illuminate\Http\JsonResponse;
@@ -17,6 +18,8 @@ class CommandAjaxController extends Controller
         return match ((string) $request->query('action', '')) {
             'list' => $this->list(),
             'create' => $this->create($request),
+            'cancel' => $this->cancel($request),
+            'cancel_all_pending' => $this->cancelAllPending($request),
             default => response()->json(['success' => false, 'message' => 'Action tidak dikenal.', 'data' => null], 400),
         };
     }
@@ -138,6 +141,98 @@ class CommandAjaxController extends Controller
         ]);
 
         return response()->json(['success' => true, 'message' => 'Perintah berhasil dikirim ke device.', 'data' => ['command_id' => $command->id]]);
+    }
+
+    private function cancel(Request $request): JsonResponse
+    {
+        if (! $request->isMethod('post')) {
+            return response()->json(['success' => false, 'message' => 'Method tidak diizinkan.', 'data' => null], 405);
+        }
+
+        $user = $request->user();
+        if (! $user || ! $user->hasRole(['super_admin', 'admin'])) {
+            return response()->json(['success' => false, 'message' => 'Akses ditolak.', 'data' => null], 403);
+        }
+
+        $commandId = (int) $request->input('command_id', 0);
+        if ($commandId <= 0) {
+            return response()->json(['success' => false, 'message' => 'command_id tidak valid.', 'data' => null], 400);
+        }
+
+        $command = Command::find($commandId);
+        if (! $command) {
+            return response()->json(['success' => false, 'message' => 'Perintah tidak ditemukan.', 'data' => null], 404);
+        }
+
+        if (! in_array($command->status, ['pending', 'sent'], true)) {
+            return response()->json([
+                'success' => false,
+                'message' => "Perintah dengan status '{$command->status}' tidak dapat dibatalkan.",
+                'data' => null,
+            ], 400);
+        }
+
+        $actorName = $user->full_name ?: $user->username;
+        $command->update([
+            'status' => 'cancelled',
+            'result_message' => "Dibatalkan oleh {$actorName}",
+            'executed_at' => now(),
+        ]);
+
+        ActivityLog::record(
+            $user->id,
+            $command->device_id,
+            'command_cancel',
+            "Membatalkan perintah #{$command->id} ({$command->command_type})",
+            $request->ip()
+        );
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Perintah berhasil dibatalkan.',
+            'data' => ['command_id' => $command->id, 'status' => 'cancelled'],
+        ]);
+    }
+
+    private function cancelAllPending(Request $request): JsonResponse
+    {
+        if (! $request->isMethod('post')) {
+            return response()->json(['success' => false, 'message' => 'Method tidak diizinkan.', 'data' => null], 405);
+        }
+
+        $user = $request->user();
+        if (! $user || ! $user->hasRole(['super_admin', 'admin'])) {
+            return response()->json(['success' => false, 'message' => 'Akses ditolak.', 'data' => null], 403);
+        }
+
+        $actorName = $user->full_name ?: $user->username;
+        $updated = Command::where('status', 'pending')->update([
+            'status' => 'cancelled',
+            'result_message' => "Dibatalkan massal oleh {$actorName}",
+            'executed_at' => now(),
+        ]);
+
+        if ($updated === 0) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tidak ada perintah berstatus Pending untuk dibatalkan.',
+                'data' => ['count' => 0],
+            ], 400);
+        }
+
+        ActivityLog::record(
+            $user->id,
+            null,
+            'command_cancel_all',
+            "Membatalkan {$updated} perintah pending secara massal",
+            $request->ip()
+        );
+
+        return response()->json([
+            'success' => true,
+            'message' => "{$updated} perintah pending berhasil dibatalkan.",
+            'data' => ['count' => $updated],
+        ]);
     }
 
     private function createBulk(string $scope, string $commandType, mixed $payload): JsonResponse

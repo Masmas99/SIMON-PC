@@ -33,18 +33,28 @@
         if (!tbody || !pageInfo || !prevBtn || !nextBtn) return;
 
         if (!Array.isArray(rows) || rows.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-4">Belum ada perintah.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="9" class="text-center text-muted py-4">Belum ada perintah.</td></tr>';
             pageInfo.textContent = 'Tidak ada perintah.';
             prevBtn.disabled = true;
             nextBtn.disabled = true;
+            updateCancelAllButton(0);
             return;
         }
+
+        const pendingCount = rows.filter((r) => String(r.status).toLowerCase() === 'pending').length;
+        updateCancelAllButton(pendingCount);
 
         const startIndex = page * pageSize;
         const endIndex = Math.min(startIndex + pageSize, rows.length);
         const pageRows = rows.slice(startIndex, endIndex);
 
         tbody.innerHTML = pageRows.map((row) => {
+            const st = String(row.status || '').toLowerCase();
+            const canCancel = st === 'pending' || st === 'sent';
+            const actionHtml = canCancel
+                ? `<button type="button" class="btn btn-sm btn-outline-danger btn-cancel-command" data-id="${escapeHtml(row.id)}" data-hostname="${escapeHtml(row.hostname)}" data-type="${escapeHtml(row.command_type)}" title="Batalkan perintah ini"><i class="bi bi-x-circle"></i> Batal</button>`
+                : '<span class="text-muted small">-</span>';
+
             return `<tr>
                 <td>${escapeHtml(row.hostname)}</td>
                 <td>${escapeHtml(row.command_type)}</td>
@@ -54,6 +64,7 @@
                 <td>${escapeHtml(row.user_name || '-')}</td>
                 <td>${escapeHtml(row.created_at)}</td>
                 <td>${escapeHtml(row.executed_at || row.sent_at || '-')}</td>
+                <td>${actionHtml}</td>
             </tr>`;
         }).join('');
 
@@ -63,12 +74,24 @@
         nextBtn.disabled = page >= totalPages - 1;
     }
 
+    function updateCancelAllButton(pendingCount) {
+        const btn = document.getElementById('cancelAllPendingBtn');
+        if (!btn) return;
+        if (pendingCount > 0) {
+            btn.classList.remove('d-none');
+            btn.innerHTML = `<i class="bi bi-x-octagon"></i> Batalkan Semua Pending (${pendingCount})`;
+        } else {
+            btn.classList.add('d-none');
+        }
+    }
+
     function renderStatusBadge(status) {
         const statusMap = {
             pending: '<span class="badge bg-secondary">Pending</span>',
             sent: '<span class="badge bg-info">Sent</span>',
             executed: '<span class="badge bg-success">Executed</span>',
             failed: '<span class="badge bg-danger">Failed</span>',
+            cancelled: '<span class="badge bg-warning text-dark">Cancelled</span>',
         };
 
         return statusMap[status] || escapeHtml(status);
@@ -264,6 +287,96 @@
         });
     }
 
+    function initCancelCommandActions() {
+        const tbody = document.querySelector('#commandsTable tbody');
+        if (tbody) {
+            tbody.addEventListener('click', function (event) {
+                const btn = event.target.closest('.btn-cancel-command');
+                if (!btn) return;
+
+                const commandId = Number(btn.getAttribute('data-id'));
+                const hostname = btn.getAttribute('data-hostname') || 'device';
+                const type = btn.getAttribute('data-type') || 'perintah';
+                if (!commandId) return;
+
+                Swal.fire({
+                    title: 'Batalkan Perintah?',
+                    html: `Perintah <strong>${escapeHtml(type)}</strong> untuk <strong>${escapeHtml(hostname)}</strong> akan dibatalkan dan tidak dieksekusi oleh agent.`,
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonText: 'Ya, Batalkan',
+                    cancelButtonText: 'Tidak',
+                    confirmButtonColor: '#dc2626',
+                    reverseButtons: true,
+                }).then((res) => {
+                    if (!res.isConfirmed) return;
+
+                    btn.disabled = true;
+                    fetchJson(window.edmmsBaseUrl + '/ajax/commands?action=cancel', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ command_id: commandId }),
+                    })
+                        .then(() => {
+                            loadCommands();
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'Dibatalkan',
+                                text: 'Perintah berhasil dibatalkan.',
+                                timer: 1600,
+                                showConfirmButton: false,
+                            });
+                        })
+                        .catch((err) => {
+                            btn.disabled = false;
+                            Swal.fire({ icon: 'error', title: 'Gagal', text: err.message });
+                        });
+                });
+            });
+        }
+
+        const cancelAllBtn = document.getElementById('cancelAllPendingBtn');
+        if (cancelAllBtn) {
+            cancelAllBtn.addEventListener('click', function () {
+                Swal.fire({
+                    title: 'Batalkan Semua Perintah Pending?',
+                    text: 'Seluruh perintah yang masih menunggu (Pending) akan dibatalkan.',
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonText: 'Ya, Batalkan Semua',
+                    cancelButtonText: 'Tidak',
+                    confirmButtonColor: '#dc2626',
+                    reverseButtons: true,
+                }).then((res) => {
+                    if (!res.isConfirmed) return;
+
+                    cancelAllBtn.disabled = true;
+                    fetchJson(window.edmmsBaseUrl + '/ajax/commands?action=cancel_all_pending', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({}),
+                    })
+                        .then((data) => {
+                            loadCommands();
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'Dibatalkan',
+                                text: `${data?.count ?? 0} perintah pending berhasil dibatalkan.`,
+                                timer: 1800,
+                                showConfirmButton: false,
+                            });
+                        })
+                        .catch((err) => {
+                            Swal.fire({ icon: 'error', title: 'Gagal', text: err.message });
+                        })
+                        .finally(() => {
+                            cancelAllBtn.disabled = false;
+                        });
+                });
+            });
+        }
+    }
+
     document.addEventListener('DOMContentLoaded', function () {
         if (!document.getElementById('commandsTable')) {
             return;
@@ -273,6 +386,7 @@
         loadDeviceOptions();
         initCreateCommandForm();
         initCommandsPagination();
+        initCancelCommandActions();
         setInterval(loadCommands, 5000);
     });
 })();

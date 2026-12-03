@@ -58,13 +58,16 @@
 
     <div class="col-lg-8">
         <div class="card devices-clay-card h-100">
-            <div class="card-header d-flex align-items-center justify-content-between">
+            <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
                 <div class="devices-clay-title">
                     <span class="devices-clay-title-icon">
                         <i class="bi bi-list-check"></i>
                     </span>
                     <span>Riwayat Perintah Remote</span>
                 </div>
+                <button type="button" id="cancelAllPendingBtn" class="btn btn-sm btn-outline-danger d-none">
+                    <i class="bi bi-x-octagon"></i> Batalkan Semua Pending
+                </button>
             </div>
             <div class="card-body d-flex flex-column">
                 <div class="table-responsive devices-table-shell flex-grow-1">
@@ -79,6 +82,7 @@
                                 <th>User</th>
                                 <th>Dibuat</th>
                                 <th>Dieksekusi</th>
+                                <th>Aksi</th>
                             </tr>
                         </thead>
                         <tbody></tbody>

@@ -115,6 +115,22 @@ class EdmmsMigrationTest extends TestCase
             ])
             ->assertOk()
             ->assertJson(['success' => true]);
+
+        // Create and cancel a pending command, ensuring agent won't receive it
+        $cancelTarget = $this->actingAs($admin)
+            ->postJson('/ajax/commands?action=create', [
+                'device_id' => $device->id,
+                'command_type' => 'restart',
+            ])
+            ->assertOk();
+
+        $cancelId = $cancelTarget->json('data.command_id');
+        $this->actingAs($admin)
+            ->postJson('/ajax/commands?action=cancel', [
+                'command_id' => $cancelId,
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'cancelled');
         $this->actingAs($admin)
             ->postJson('/ajax/monitoring?action=update_location', [
                 'device_id' => $device->id,
