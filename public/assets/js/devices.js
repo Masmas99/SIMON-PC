@@ -416,23 +416,55 @@
                     ${deviceIpHtml}
                     <div><strong>Server URL:</strong> ${escapeHtml(payload.serverUrl)}</div>
                     <p class="mb-2 mt-2">Salin dan jalankan perintah ini di <strong>CMD</strong> atau <strong>PowerShell</strong> komputer target:</p>
-                    <pre class="bg-light p-3 rounded text-break" style="white-space: pre-wrap; word-break: break-word;">${escapeHtml(payload.command)}</pre>
+                    <pre class="bg-light p-3 rounded text-break mb-0" style="white-space: pre-wrap; word-break: break-word;">${escapeHtml(payload.command)}</pre>
+                    <div id="connectCopyFeedback" class="alert alert-success py-2 px-3 small fw-semibold mt-2 mb-0 d-none">
+                        <i class="bi bi-check-circle-fill me-1"></i> Perintah berhasil disalin ke clipboard!
+                    </div>
                 </div>
             `,
             confirmButtonText: 'Salin ke clipboard',
+            showCancelButton: true,
+            cancelButtonText: 'Tutup',
             showCloseButton: true,
-            willOpen: () => {
-                const content = Swal.getHtmlContainer();
-                if (content) {
-                    content.querySelector('pre')?.setAttribute('title', 'Tekan untuk menyalin');
+            preConfirm: () => {
+                const showCopied = () => {
+                    const feedback = document.getElementById('connectCopyFeedback');
+                    if (feedback) {
+                        feedback.classList.remove('d-none');
+                    }
+                    const confirmBtn = Swal.getConfirmButton();
+                    if (confirmBtn) {
+                        confirmBtn.textContent = 'Tersalin!';
+                        setTimeout(() => {
+                            if (Swal.isVisible() && Swal.getConfirmButton()) {
+                                Swal.getConfirmButton().textContent = 'Salin ke clipboard';
+                            }
+                        }, 2000);
+                    }
+                };
+
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(payload.command).then(showCopied).catch(() => {
+                        const ta = document.createElement('textarea');
+                        ta.value = payload.command;
+                        document.body.appendChild(ta);
+                        ta.select();
+                        document.execCommand('copy');
+                        ta.remove();
+                        showCopied();
+                    });
+                } else {
+                    const ta = document.createElement('textarea');
+                    ta.value = payload.command;
+                    document.body.appendChild(ta);
+                    ta.select();
+                    document.execCommand('copy');
+                    ta.remove();
+                    showCopied();
                 }
+
+                return false;
             },
-        }).then((result) => {
-            if (result.isConfirmed && navigator.clipboard) {
-                navigator.clipboard.writeText(payload.command).catch(() => {
-                    console.warn('Clipboard write failed.');
-                });
-            }
         });
     }
 
@@ -442,7 +474,6 @@
             return;
         }
 
-        const connectCommand = formatConnectCommand(device);
         const fields = [
             { label: 'Hostname', value: device.hostname },
             { label: 'Agent UUID', value: device.agent_uuid },
@@ -464,15 +495,6 @@
                 <div class="text-muted">${escapeHtml(field.value)}</div>
             </div>
         `).join('');
-
-        if (connectCommand) {
-            container.innerHTML += `
-                <div class="col-12 mt-3">
-                    <div class="fw-semibold mb-1">Perintah Koneksi (Bisa di CMD &amp; PowerShell)</div>
-                    <pre class="bg-light p-3 rounded text-break mb-0" style="white-space: pre-wrap; word-break: break-word;">${escapeHtml(connectCommand.command)}</pre>
-                </div>
-            `;
-        }
 
         const modal = bootstrap.Modal.getOrCreateInstance(deviceDetailModal);
         modal.show();
