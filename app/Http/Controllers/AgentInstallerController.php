@@ -72,18 +72,41 @@ class AgentInstallerController extends Controller
 \$AgentUuid = '{$uuid}'
 \$ApiToken  = '{$token}'
 
-function Show-SimonProgress([int]\$Percent) {
-    \$Total = 20
-    \$Filled = [math]::Floor((\$Percent / 100) * \$Total)
-    \$Bar = ('#' * \$Filled) + ('-' * (\$Total - \$Filled))
-    Write-Host -NoNewline ("`r[{0}] {1,3}%" -f \$Bar, \$Percent) -ForegroundColor Cyan
+\$SimonCurrentPct = 0
+\$SimonFrames = @('|', '/', '-', '\\')
+
+function Show-SimonProgress([int]\$Target) {
+    \$Total = 30
+    while (\$script:SimonCurrentPct -lt \$Target) {
+        \$script:SimonCurrentPct = [math]::Min(\$Target, \$script:SimonCurrentPct + 3)
+        \$Pct = \$script:SimonCurrentPct
+        \$Filled = [math]::Floor((\$Pct / 100) * \$Total)
+        if (\$Pct -ge 100) {
+            \$Bar = '=' * \$Total
+            \$Spinner = 'OK'
+            \$Color = 'Green'
+        } else {
+            \$Head = if (\$Filled -gt 0 -and \$Filled -lt \$Total) { '>' } else { '' }
+            \$EqCount = if (\$Head -ne '') { \$Filled - 1 } else { \$Filled }
+            \$SpCount = \$Total - \$Filled
+            \$Bar = ('=' * \$EqCount) + \$Head + (' ' * \$SpCount)
+            \$Spinner = ' ' + \$script:SimonFrames[\$Pct % 4]
+            \$Color = 'Cyan'
+        }
+        Write-Host -NoNewline ("`r  {0} [{1}] {2,3}%" -f \$Spinner, \$Bar, \$Pct) -ForegroundColor \$Color
+        Start-Sleep -Milliseconds 25
+    }
 }
 
 Write-Host ''
-Write-Host '========================================' -ForegroundColor Cyan
-Write-Host '               SIMON-PC                 ' -ForegroundColor White
-Write-Host '========================================' -ForegroundColor Cyan
-Show-SimonProgress 10
+Write-Host '   ____ ___ __  __  ___  _   _       ____   ____ ' -ForegroundColor Cyan
+Write-Host '  / ___|_ _|  \\/  |/ _ \\| \\ | |     |  _ \\ / ___|' -ForegroundColor Cyan
+Write-Host '  \\___ \\| || |\\/| | | | |  \\| |_____| |_) | |    ' -ForegroundColor Blue
+Write-Host '   ___) | || |  | | |_| | |\\  |_____|  __/| |___ ' -ForegroundColor Blue
+Write-Host '  |____/___|_|  |_|\\___/|_| \\_|     |_|    \\____|' -ForegroundColor DarkCyan
+Write-Host '          Sistem Informasi Monitoring PC         ' -ForegroundColor Yellow
+Write-Host ''
+Show-SimonProgress 15
 
 \$AgentDir = Join-Path \$env:LOCALAPPDATA 'SIMON-PC\\agent'
 New-Item -ItemType Directory -Force -Path \$AgentDir | Out-Null
@@ -172,7 +195,9 @@ Show-SimonProgress 95
 Start-Process -FilePath 'wscript.exe' -ArgumentList ('"{0}"' -f \$VbsPath) -WorkingDirectory \$AgentDir -WindowStyle Hidden
 Show-SimonProgress 100
 Write-Host ''
-Write-Host '[SIMON-PC] BERHASIL! Anda boleh menutup jendela ini sekarang.' -ForegroundColor Green
+Write-Host ''
+Write-Host '  [SIMON-PC] BERHASIL! Anda boleh menutup jendela ini sekarang.' -ForegroundColor Green
+Write-Host ''
 PS1;
 
         return response($script, 200, [
