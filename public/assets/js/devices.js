@@ -133,6 +133,7 @@
                 <td>${escapeHtml(device.employee_name || '-')}</td>
                 <td>
                     <div class="device-action-group">
+                        <button type="button" class="btn-clay-action btn-connect" data-id="${escapeHtml(device.id)}" title="Perintah Koneksi"><i class="bi bi-terminal"></i> Koneksi</button>
                         <button type="button" class="btn-clay-action btn-detail" data-id="${escapeHtml(device.id)}" title="Detail"><i class="bi bi-eye"></i> Detail</button>
                         <button type="button" class="btn-clay-action btn-edit" data-id="${escapeHtml(device.id)}" title="Edit"><i class="bi bi-pencil"></i> Edit</button>
                         <button type="button" class="btn-clay-action btn-delete" data-id="${escapeHtml(device.id)}" title="Hapus"><i class="bi bi-trash"></i></button>
@@ -487,9 +488,26 @@
         }
 
         devicesTableBody.addEventListener('click', (event) => {
+            const connectButton = event.target.closest('.btn-connect');
             const detailButton = event.target.closest('.btn-detail');
             const editButton = event.target.closest('.btn-edit');
             const deleteButton = event.target.closest('.btn-delete');
+
+            if (connectButton) {
+                const deviceId = connectButton.getAttribute('data-id');
+                fetchDeviceDetail(deviceId)
+                    .then((device) => {
+                        const cmd = formatConnectCommand(device);
+                        if (!cmd) {
+                            Swal.fire({ icon: 'warning', title: 'Tidak Tersedia', text: 'UUID atau API Token device belum lengkap.' });
+                            return;
+                        }
+                        showConnectCommand(cmd);
+                    })
+                    .catch((error) => {
+                        Swal.fire({ icon: 'error', title: 'Gagal', text: error.message });
+                    });
+            }
 
             if (detailButton) {
                 const deviceId = detailButton.getAttribute('data-id');
