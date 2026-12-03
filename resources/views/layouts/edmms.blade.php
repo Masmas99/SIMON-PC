@@ -251,11 +251,11 @@
         window.agentScriptPath = @json(config('edmms.agent.script_path'));
         window.agentMasterKey = @json(config('edmms.agent_master_key'));
     </script>
-    <script src="{{ asset('assets/js/app.js') }}"></script>
-    <script src="{{ asset('assets/js/pwa.js') }}"></script>
+    <script src="{{ asset('assets/js/app.js') }}?v={{ config('edmms.version') }}"></script>
+    <script src="{{ asset('assets/js/pwa.js') }}?v={{ config('edmms.version') }}"></script>
 
     @foreach ($extraScripts as $script)
-        <script src="{{ asset(ltrim($script, '/')) }}"></script>
+        <script src="{{ asset(ltrim($script, '/')) }}?v={{ config('edmms.version') }}"></script>
     @endforeach
 
     @stack('scripts')

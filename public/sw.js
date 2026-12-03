@@ -1,4 +1,4 @@
-const CACHE_NAME = 'simon-pc-pwa-v1';
+const CACHE_NAME = 'simon-pc-pwa-v2';
 const OFFLINE_URL = '/offline.html';
 const PRECACHE_ASSETS = [
     OFFLINE_URL,
@@ -56,12 +56,24 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    // Static assets (CSS/JS/images): Stale-While-Revalidate
-    if (
-        url.pathname.startsWith('/assets/') ||
-        url.pathname.startsWith('/img/') ||
-        url.pathname === '/manifest.json'
-    ) {
+    // JS & CSS assets: Network-First so updates apply immediately without stale cache
+    if (url.pathname.startsWith('/assets/')) {
+        event.respondWith(
+            fetch(req)
+                .then((res) => {
+                    if (res && res.ok) {
+                        const copy = res.clone();
+                        caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+                    }
+                    return res;
+                })
+                .catch(() => caches.match(req))
+        );
+        return;
+    }
+
+    // Images & manifest: Stale-While-Revalidate
+    if (url.pathname.startsWith('/img/') || url.pathname === '/manifest.json') {
         event.respondWith(
             caches.match(req).then((cached) => {
                 const networkFetch = fetch(req)
