@@ -90,7 +90,7 @@ Python Agent (Windows / Linux Endpoint)
 
 ### PC Client (Endpoint)
 - Windows 10 / 11 (atau Linux)
-- Python **3.10+** (`python` / `py` tersedia di PATH)
+- Python **3.10+** *(opsional di Windows — otomatis diinstall silent tanpa hak Admin oleh `run.ps1` jika belum ada)*
 
 ---
 

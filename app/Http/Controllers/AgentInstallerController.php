@@ -118,16 +118,62 @@ foreach (\$f in @('agent.py', 'popup_message.py', 'requirements.txt')) {
 }
 Show-SimonProgress 35
 
-\$PythonInfo = Get-Command python -ErrorAction SilentlyContinue
-if (-not \$PythonInfo) {
-    \$PythonInfo = Get-Command py -ErrorAction SilentlyContinue
-}
-if (-not \$PythonInfo) {
-    Write-Host ''
-    throw 'Python tidak ditemukan. Install Python 3 terlebih dahulu (winget install Python.Python.3.13).'
+\$LocalPyDir = Join-Path \$env:LOCALAPPDATA 'SIMON-PC\\python'
+
+function Find-SimonPython {
+    \$Candidates = @()
+    \$ManagedPy = Join-Path \$LocalPyDir 'python.exe'
+    if (Test-Path \$ManagedPy) { \$Candidates += \$ManagedPy }
+
+    foreach (\$cmdName in @('python', 'py')) {
+        \$cmd = Get-Command \$cmdName -ErrorAction SilentlyContinue
+        if (\$cmd -and \$cmd.Source -and (\$cmd.Source -notlike '*WindowsApps*')) {
+            \$Candidates += \$cmd.Source
+        }
+    }
+
+    foreach (\$pattern in @(
+        (Join-Path \$env:LOCALAPPDATA 'Programs\\Python\\Python3*\\python.exe'),
+        'C:\\Python3*\\python.exe'
+    )) {
+        Get-Item -Path \$pattern -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | ForEach-Object {
+            \$Candidates += \$_.FullName
+        }
+    }
+
+    \$Prev = \$ErrorActionPreference
+    \$ErrorActionPreference = 'Continue'
+    foreach (\$cand in (\$Candidates | Select-Object -Unique)) {
+        if (Test-Path \$cand) {
+            & \$cand --version *>\$null
+            if (\$LASTEXITCODE -eq 0) {
+                \$ErrorActionPreference = \$Prev
+                return \$cand
+            }
+        }
+    }
+    \$ErrorActionPreference = \$Prev
+    return \$null
 }
 
-\$PythonExe = \$PythonInfo.Source
+\$PythonExe = Find-SimonPython
+if (-not \$PythonExe) {
+    Show-SimonProgress 40
+    \$PyFile = if ([Environment]::Is64BitOperatingSystem) { 'python-3.12.8-amd64.exe' } else { 'python-3.12.8.exe' }
+    \$PyUrl = "https://www.python.org/ftp/python/3.12.8/\$PyFile"
+    \$PySetup = Join-Path \$env:TEMP 'simon-python-setup.exe'
+    Invoke-WebRequest -UseBasicParsing -Uri \$PyUrl -OutFile \$PySetup | Out-Null
+    Show-SimonProgress 48
+    Start-Process -FilePath \$PySetup -ArgumentList @('/quiet', 'InstallAllUsers=0', 'PrependPath=0', 'Include_test=0', 'Include_doc=0', 'Include_launcher=0', "TargetDir=\$LocalPyDir") -Wait -WindowStyle Hidden
+    Remove-Item -Path \$PySetup -Force -ErrorAction SilentlyContinue
+    \$PythonExe = Find-SimonPython
+}
+
+if (-not \$PythonExe) {
+    Write-Host ''
+    throw 'Gagal menyiapkan Python otomatis. Pastikan perangkat terhubung ke internet lalu coba lagi.'
+}
+
 \$PythonDir = Split-Path -Path \$PythonExe -Parent
 \$PythonwCandidate = Join-Path \$PythonDir 'pythonw.exe'
 \$RunnerExe = if (Test-Path \$PythonwCandidate) { \$PythonwCandidate } else { \$PythonExe }
