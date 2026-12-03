@@ -91,7 +91,7 @@ function Show-SimonProgress([int]\$Target) {
             \$SpCount = \$Total - \$Filled
             \$Bar = ('=' * \$EqCount) + \$Head + (' ' * \$SpCount)
             \$Spinner = ' ' + \$script:SimonFrames[\$Pct % 4]
-            \$Color = 'Cyan'
+            \$Color = 'Blue'
         }
         Write-Host -NoNewline ("`r  {0} [{1}] {2,3}%" -f \$Spinner, \$Bar, \$Pct) -ForegroundColor \$Color
         Start-Sleep -Milliseconds 25
@@ -99,12 +99,11 @@ function Show-SimonProgress([int]\$Target) {
 }
 
 Write-Host ''
-Write-Host '      _____ ____ __  ___ ____   _   __      ____   ______' -ForegroundColor Cyan
-Write-Host '     / ___//  _//  |/  // __ \\ / | / /     / __ \\ / ____/' -ForegroundColor Cyan
+Write-Host '      _____ ____ __  ___ ____   _   __      ____   ______' -ForegroundColor Blue
+Write-Host '     / ___//  _//  |/  // __ \\ / | / /     / __ \\ / ____/' -ForegroundColor Blue
 Write-Host '     \\__ \\ / / / /|_/ // / / //  |/ /_____/ /_/ // /     ' -ForegroundColor Blue
 Write-Host '    ___/ // / / /  / // /_/ // /|  /_____/ ____// /___   ' -ForegroundColor Blue
-Write-Host '   /____/___//_/  /_/ \\____//_/ |_/     /_/     \\____/   ' -ForegroundColor DarkCyan
-Write-Host '            Sistem Informasi Monitoring PC               ' -ForegroundColor Yellow
+Write-Host '   /____/___//_/  /_/ \\____//_/ |_/     /_/     \\____/   ' -ForegroundColor Blue
 Write-Host ''
 Show-SimonProgress 15
 
