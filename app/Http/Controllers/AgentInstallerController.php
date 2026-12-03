@@ -72,6 +72,9 @@ class AgentInstallerController extends Controller
 \$AgentUuid = '{$uuid}'
 \$ApiToken  = '{$token}'
 
+try { [Console]::TreatControlCAsInput = \$true } catch {}
+try {
+
 \$SimonCurrentPct = 0
 \$SimonFrames = @('|', '/', '-', '\\')
 
@@ -197,6 +200,9 @@ Write-Host ''
 Write-Host ''
 Write-Host '  [SIMON-PC] BERHASIL! Anda boleh menutup jendela ini sekarang.' -ForegroundColor Green
 Write-Host ''
+} finally {
+    try { [Console]::TreatControlCAsInput = \$false } catch {}
+}
 PS1;
 
         return response($script, 200, [
