@@ -51,6 +51,17 @@ class AuthenticatedSessionController extends Controller
                         ->withInput($request->only('username', 'remember'))
                         ->withErrors(['captcha' => 'Verifikasi Cloudflare tidak valid atau kadaluarsa. Silakan coba lagi.']);
                 }
+
+                $verifiedHost = strtolower(trim((string) $verify->json('hostname', '')));
+                $allowedHosts = array_filter([
+                    strtolower((string) $request->getHost()),
+                    strtolower((string) parse_url((string) config('app.url'), PHP_URL_HOST)),
+                ]);
+                if ($verifiedHost !== '' && ! empty($allowedHosts) && ! in_array($verifiedHost, $allowedHosts, true)) {
+                    return back()
+                        ->withInput($request->only('username', 'remember'))
+                        ->withErrors(['captcha' => 'Token verifikasi Cloudflare tidak cocok dengan domain ini.']);
+                }
             } catch (\Throwable) {
                 return back()
                     ->withInput($request->only('username', 'remember'))
@@ -71,6 +82,12 @@ class AuthenticatedSessionController extends Controller
         }
 
         if (! Hash::check($password, $user->password)) {
+            // Reset expired lockout counter so user gets fresh attempts after lock window passes
+            if ($user->locked_until !== null && $user->locked_until->isPast()) {
+                $user->failed_attempts = 0;
+                $user->locked_until = null;
+            }
+
             $attempts = $user->failed_attempts + 1;
             $maxAttempts = (int) config('edmms.auth.max_login_attempts', 5);
             $lockMinutes = (int) config('edmms.auth.lockout_minutes', 15);

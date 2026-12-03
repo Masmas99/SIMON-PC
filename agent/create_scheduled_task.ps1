@@ -1,13 +1,10 @@
 <#
 .SYNOPSIS
-Creates a Windows Scheduled Task to run the EDMMS agent in the interactive user session.
+Creates a Windows Scheduled Task to run the SIMON-PC agent in the interactive user session.
 
 .DESCRIPTION
-This script registers a scheduled task that starts the Python agent when the current user logs on.
-The task is configured with "Run only when user is logged on" so the agent can capture screenshots.
-
-.NOTES
-Run this script as the Windows user who should own the task, ideally the user that signs in to the desktop.
+Stores credentials in a user-scoped ACL config.json file (never via CLI arguments)
+and registers a scheduled task that starts the Python agent when the current user logs on.
 #>
 
 param(
@@ -21,17 +18,32 @@ param(
 )
 
 $agentDirectory = Split-Path -Path $AgentScript -Parent
-$arguments = '"{0}" "{1}" "{2}" "{3}" "{4}"' -f $AgentScript, $ServerUrl, $MasterKey, $AgentUuid, $ApiToken
+if (-not (Test-Path $agentDirectory)) {
+    New-Item -ItemType Directory -Force -Path $agentDirectory | Out-Null
+}
+
+$configPath = Join-Path $agentDirectory 'config.json'
+$configJson = @{
+    server_url = $ServerUrl
+    master_key = $MasterKey
+    agent_uuid = $AgentUuid
+    api_token  = $ApiToken
+} | ConvertTo-Json -Compress
+Set-Content -Path $configPath -Value $configJson -Encoding UTF8
+try {
+    & icacls $configPath /inheritance:r /grant:r ("{0}:(F)" -f $env:USERNAME) *>$null
+} catch {}
+
+$arguments = '"{0}"' -f $AgentScript
 
 Write-Host "Creating scheduled task '$TaskName' for user $env:USERNAME"
 Write-Host "Python: $PythonPath"
 Write-Host "Agent script: $AgentScript"
 Write-Host "Working directory: $agentDirectory"
-Write-Host "Arguments: $arguments"
 
 $action = New-ScheduledTaskAction -Execute $PythonPath -Argument $arguments -WorkingDirectory $agentDirectory
 $trigger = New-ScheduledTaskTrigger -AtLogOn
-$settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -Hidden:$false
+$settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -Hidden:$true
 $principal = New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive
 $task = New-ScheduledTask -Action $action -Trigger $trigger -Settings $settings -Principal $principal
 
@@ -41,6 +53,4 @@ if (Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue) {
 }
 
 Register-ScheduledTask -TaskName $TaskName -InputObject $task
-Write-Host "Scheduled task '$TaskName' has been created." -ForegroundColor Green
-Write-Host "Open Task Scheduler and verify the task is set to 'Run only when user is logged on'."
-Write-Host "Then sign out and sign in again, or run the task manually to start the agent."
+Write-Host "Scheduled task '$TaskName' has been created securely." -ForegroundColor Green

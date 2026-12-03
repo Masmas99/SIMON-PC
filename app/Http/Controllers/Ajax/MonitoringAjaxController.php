@@ -207,12 +207,6 @@ class MonitoringAjaxController extends Controller
             return $privatePath;
         }
 
-        // Backwards compatibility for legacy screenshots captured before private storage migration
-        $legacyPath = public_path('assets/uploads/screenshots/' . $filename);
-        if (is_file($legacyPath)) {
-            return $legacyPath;
-        }
-
         return null;
     }
 

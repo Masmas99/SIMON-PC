@@ -87,20 +87,20 @@ class AgentInstallerController extends Controller
             abort(500, 'EDMMS_AGENT_MASTER_KEY belum dikonfigurasi di server.');
         }
 
-        // Always bind installer download/API origin to trusted server host (never untrusted user input)
-        $trustedOrigin = rtrim((string) ($request->getSchemeAndHttpHost() ?: config('app.url')), '/');
+        // Prioritize canonical config('app.url') as the trusted server origin (avoid trusting raw HTTP Host header)
+        $trustedOrigin = rtrim((string) (config('app.url') ?: $request->getSchemeAndHttpHost()), '/');
         $candidateUrl = rtrim((string) ($device->server_url ?: $trustedOrigin), '/');
         $candidateUrl = preg_replace('#/agent$#i', '', $candidateUrl) ?? $candidateUrl;
 
-        $trustedHost = strtolower((string) parse_url($trustedOrigin, PHP_URL_HOST));
-        $appHost = strtolower((string) parse_url((string) config('app.url'), PHP_URL_HOST));
+        $appHost = strtolower((string) parse_url($trustedOrigin, PHP_URL_HOST));
         $candidateScheme = strtolower((string) parse_url($candidateUrl, PHP_URL_SCHEME));
         $candidateHost = strtolower((string) parse_url($candidateUrl, PHP_URL_HOST));
 
         if (
             ! filter_var($candidateUrl, FILTER_VALIDATE_URL)
             || ! in_array($candidateScheme, ['https', 'http'], true)
-            || ! in_array($candidateHost, array_filter([$trustedHost, $appHost]), true)
+            || $appHost === ''
+            || $candidateHost !== $appHost
             || preg_match('/[\r\n\'"]/', $candidateUrl)
         ) {
             $serverUrl = $trustedOrigin;

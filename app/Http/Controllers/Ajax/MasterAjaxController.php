@@ -134,7 +134,7 @@ class MasterAjaxController extends Controller
             'email' => $request->input('email') ?: null,
             'phone' => $request->input('phone') ?: null,
             'photo' => $request->input('photo') ?: null,
-            'is_active' => $request->has('is_active') ? (bool) $request->input('is_active') : true,
+            'is_active' => $request->has('is_active') ? $request->boolean('is_active') : true,
         ]);
 
         return $this->ok(['id' => $employee->id]);
@@ -161,7 +161,7 @@ class MasterAjaxController extends Controller
             'email' => $request->input('email') ?: null,
             'phone' => $request->input('phone') ?: null,
             'photo' => $request->input('photo') ?: null,
-            'is_active' => $request->has('is_active') ? (bool) $request->input('is_active') : true,
+            'is_active' => $request->has('is_active') ? $request->boolean('is_active') : true,
         ]);
 
         return $this->ok(['id' => $id]);
@@ -202,6 +202,9 @@ class MasterAjaxController extends Controller
         if ($fullName === '' || $username === '' || $email === '' || $password === '') {
             return $this->fail('Nama, username, email, dan password wajib diisi.');
         }
+        if (strlen($password) < 8) {
+            return $this->fail('Password minimal 8 karakter.', 422);
+        }
         if (! filter_var($email, FILTER_VALIDATE_EMAIL)) {
             return $this->fail('Format email tidak valid.');
         }
@@ -218,7 +221,7 @@ class MasterAjaxController extends Controller
             'username' => $username,
             'email' => $email,
             'password' => $password,
-            'is_active' => $request->has('is_active') ? (bool) $request->input('is_active') : true,
+            'is_active' => $request->has('is_active') ? $request->boolean('is_active') : true,
         ]);
 
         return $this->ok(['id' => $user->id]);
@@ -249,7 +252,7 @@ class MasterAjaxController extends Controller
             return $this->fail('User tidak ditemukan.', 404);
         }
 
-        $isActive = $request->has('is_active') ? (bool) $request->input('is_active') : true;
+        $isActive = $request->has('is_active') ? $request->boolean('is_active') : true;
         $updates = [
             'role_id' => (int) $request->input('role_id', 3),
             'full_name' => $fullName,
@@ -260,16 +263,16 @@ class MasterAjaxController extends Controller
 
         $password = (string) $request->input('password', '');
         if ($password !== '') {
+            if (strlen($password) < 8) {
+                return $this->fail('Password minimal 8 karakter.', 422);
+            }
             $updates['password'] = $password;
-        }
-
-        if (! $isActive) {
-            $updates['remember_token'] = null;
         }
 
         $user->update($updates);
 
-        if (! $isActive) {
+        if (! $isActive || $password !== '') {
+            $user->forceFill(['remember_token' => null])->save();
             $this->revokeUserSessions($id);
         }
 

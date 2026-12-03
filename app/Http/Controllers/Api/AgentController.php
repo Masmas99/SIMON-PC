@@ -28,6 +28,8 @@ class AgentController extends Controller
 
         if ($agentUuid === '') {
             $agentUuid = (string) Str::uuid();
+        } elseif (! preg_match('/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/', $agentUuid)) {
+            return $this->fail('Format agent_uuid tidak valid.', 422);
         }
 
         $device = Device::where('agent_uuid', $agentUuid)->first();
@@ -68,9 +70,8 @@ class AgentController extends Controller
 
             $isNew = false;
         } else {
-            if ($apiToken === '') {
-                $apiToken = bin2hex(random_bytes(20));
-            }
+            // Always generate strong api_token server-side for newly registered devices
+            $apiToken = bin2hex(random_bytes(24));
 
             $device = Device::create([
                 'agent_uuid' => $agentUuid,
@@ -201,6 +202,9 @@ class AgentController extends Controller
         if (! is_array($softwareList)) {
             return $this->fail('Field software harus berupa array.', 422);
         }
+        if (count($softwareList) > 2000) {
+            return $this->fail('Jumlah item software melebihi batas maksimal (2000).', 422);
+        }
 
         DB::transaction(function () use ($device, $softwareList) {
             DeviceSoftware::where('device_id', $device->id)->delete();
@@ -239,6 +243,9 @@ class AgentController extends Controller
         $processes = $request->input('processes', []);
         if (! is_array($processes)) {
             return $this->fail('Field processes harus berupa array.', 422);
+        }
+        if (count($processes) > 500) {
+            return $this->fail('Jumlah item processes melebihi batas maksimal (500).', 422);
         }
 
         $rows = [];

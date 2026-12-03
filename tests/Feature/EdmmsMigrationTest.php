@@ -252,8 +252,39 @@ class EdmmsMigrationTest extends TestCase
         \Illuminate\Support\Facades\Auth::logout();
         $this->get('/monitoring/screenshot/1')->assertRedirect('/login');
 
-        // 5. Deactivated user session is immediately rejected
-        $viewer->update(['is_active' => false]);
+        // 5. Deactivated user session is immediately rejected (including string "false" and remember_token cleared)
+        $viewer->forceFill(['remember_token' => 'secret-remember-token'])->save();
+        $this->actingAs($admin)
+            ->postJson('/ajax/master?action=update_user', [
+                'id' => $viewer->id,
+                'role_id' => $viewer->role_id,
+                'full_name' => $viewer->full_name,
+                'username' => $viewer->username,
+                'email' => $viewer->email,
+                'is_active' => 'false',
+            ])
+            ->assertOk();
+
+        $viewer->refresh();
+        $this->assertFalse((bool) $viewer->is_active);
+        $this->assertNull($viewer->remember_token);
         $this->actingAs($viewer)->getJson('/ajax/dashboard?action=stats')->assertStatus(401);
+
+        // 6. Weak password (< 8 chars) rejected
+        $this->actingAs($admin)
+            ->postJson('/ajax/settings', [
+                'old_password' => 'simonpc',
+                'password' => '123',
+            ])
+            ->assertStatus(422);
+
+        // 7. Invalid agent_uuid rejected on /api/agent/register
+        $key = (string) config('edmms.agent_master_key');
+        $this->withHeader('X-API-KEY', $key)
+            ->postJson('/api/agent/register', [
+                'agent_uuid' => 'not-a-valid-uuid',
+                'hostname' => 'BAD-PC',
+            ])
+            ->assertStatus(422);
     }
 }
