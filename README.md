@@ -55,9 +55,9 @@
 - **Dashboard Realtime** — Statistik perangkat (*Total, Online, Offline, Employees, Active Alert*), grafik **Tren Perangkat Online vs Offline 24 Jam Terakhir**, aktivitas terbaru, serta riwayat perintah & perangkat.
 - **Monitoring Realtime & History** — Pemantauan status online/offline, CPU, RAM, Disk, jaringan, baterai (indikator merah untuk baterai rendah ≤ 20%), suhu, uptime, serta preview screenshot layar endpoint berzona waktu **WIB**.
 - **Peta Lokasi Device (Live Map & GPS)** — Peta interaktif berbasis **Leaflet.js + OpenStreetMap / Satelit** (`/monitoring/map`) yang otomatis melacak lokasi akurat device via **Windows Location Service (GPS/Wi-Fi)** sejak instalasi `run.ps1`, auto-update setiap perpindahan lokasi, lengkap dengan fitur **Pin Manual** & tombol **Buka di Google Maps**.
-- **Remote Commands, Broadcast & Wake-on-LAN** — Kirim perintah jarak jauh (*Restart, Shutdown, Sleep, Lock, Logoff, Popup Message, Wake-on-LAN*) ke 1 perangkat, **Semua Device**, atau **Semua Device Online**, lengkap dengan popup notifikasi desktop **Claymorphism** modern dan relay **Wake-on-LAN** untuk menyalakan PC jarak jauh.
-- **Silent Auto-Start, Auto-Update & Self-Uninstall** — File agent dilayani langsung dari server Laravel via 1 baris PowerShell (`irm ... | iex`), tertanam di Windows Startup tanpa jendela CMD (`launch_silent.vbs`), mendukung **Auto-Update Agent 1-Klik dari Dashboard** (serta auto-update otomatis saat versi server lebih baru dengan validasi `py_compile`), dan otomatis mencabut dirinya sendiri ketika device dihapus dari dashboard.
-- **Progressive Web App (PWA)** — Dapat di-install langsung sebagai aplikasi *standalone* di Android, iOS, Windows, dan macOS lengkap dengan ikon aplikasi, *App Shortcuts* (Dashboard, Devices, Map), cache aset statis, dan halaman offline Claymorphism.
+- **Remote Commands, Broadcast, Cancel & Wake-on-LAN** — Kirim perintah jarak jauh (*Restart, Shutdown, Sleep, Lock, Logoff, Popup Message, Wake-on-LAN*) ke 1 perangkat, **Semua Device**, atau **Semua Device Online**, mendukung **Pembatalan Perintah** (*Cancel* satuan & *Batalkan Semua Pending*), popup notifikasi desktop **Claymorphism** modern, serta relay/broadcast **Wake-on-LAN**.
+- **Silent Auto-Start, Auto-Update Otomatis & Self-Uninstall** — 1 baris perintah universal yang bisa langsung dijalankan di **CMD maupun PowerShell** (lengkap dengan banner biru `SIMON-PC`, animasi *loading bar*, dan proteksi `Ctrl+C` selama instalasi), tombol **Koneksi** langsung di kolom aksi tabel Devices, *fast-boot* non-blocking (`v1.3.2`), **Auto-Update Agent 100% Otomatis** saat versi server lebih baru (dengan validasi `py_compile`), serta *Auto Self-Uninstall* saat device dihapus dari dashboard.
+- **Progressive Web App (PWA)** — Dapat di-install langsung sebagai aplikasi *standalone* di Android, iOS, Windows, dan macOS melalui popup install Claymorphism di pojok kanan bawah, lengkap dengan ikon aplikasi, *App Shortcuts* (Dashboard, Devices, Map), cache *Network-First* untuk aset JS/CSS, dan halaman offline Claymorphism.
 - **Hardware & Software Inventory Lengkap** — Deteksi otomatis CPU, RAM, Disk, GPU, Motherboard, BIOS, **Monitor**, **Printer**, **Public IP**, dan seluruh **Software Terinstal** (`winreg`, 100% silent), dilengkapi dropdown pencarian (*searchable select*).
 - **Alert Engine & Auto-Prune Harian** — Deteksi otomatis perangkat offline & lonjakan resource (dengan resolve permanen oleh admin), serta pembersihan otomatis file screenshot setiap **hari pukul 00:00 WIB (`Asia/Jakarta`)** agar penyimpanan server tetap hemat dan ringan.
 - **Manajemen Master Data & RBAC** — Manajemen Devices (hostname custom tidak tertimpa OS), Employees, Divisions, Users (`Super Admin`, `Admin`, `Viewer`), Reports, dan Settings (registrasi publik dinonaktifkan + Open Graph logo siap share).
@@ -152,7 +152,7 @@ sudo chmod -R 775 storage bootstrap/cache public/assets/uploads/screenshots
 ```
 
 ### 5. Aktifkan Laravel Scheduler (Cron)
-Menjalankan pengecekan perangkat offline (`devices:check-offline` tiap menit) dan pembersihan screenshot otomatis (`screenshots:prune` setiap Minggu 00:00 WIB):
+Menjalankan pengecekan perangkat offline (`devices:check-offline` tiap menit) dan pembersihan screenshot otomatis (`screenshots:prune` setiap hari pukul 00:00 WIB):
 
 ```bash
 (sudo crontab -u www-data -l 2>/dev/null | grep -v 'SIMON-PC.*schedule:run'; echo '* * * * * cd /var/www/SIMON-PC && /usr/bin/php artisan schedule:run >> /dev/null 2>&1') | sudo crontab -u www-data -
@@ -164,17 +164,18 @@ sudo -u www-data bash -c "cd /var/www/SIMON-PC && php artisan schedule:list"
 
 ## Menghubungkan & Melepas PC Client
 
-### Menghubungkan (1 Baris PowerShell — Otomatis Silent & Auto-Start)
-1. Buka menu **Devices** → klik **Tambah Device**, masukkan **Hostname** custom (misal `LAB-RPL-01`) dan **Server / Agent URL** (misal `https://domain-anda.com`).
-2. Salin **Perintah Koneksi** yang muncul, lalu tempel di PowerShell PC client:
-   ```powershell
-   irm "https://domain-anda.com/agent/run.ps1?uuid=<AGENT_UUID>&token=<API_TOKEN>" | iex
+### Menghubungkan (1 Baris CMD / PowerShell — Otomatis Silent & Auto-Start)
+1. Buka menu **Devices** → klik **Tambah Device** (atau klik tombol **Koneksi** di kolom Aksi pada device yang sudah ada).
+2. Salin **Perintah Koneksi** yang muncul, lalu tempel di **CMD** atau **PowerShell** PC client:
+   ```cmd
+   powershell -NoProfile -ExecutionPolicy Bypass -Command "irm 'https://domain-anda.com/agent/run.ps1?uuid=<AGENT_UUID>&token=<API_TOKEN>' | iex"
    ```
-3. Script akan otomatis:
+3. Script akan otomatis (dengan banner `SIMON-PC` & animasi *loading bar*):
    - Mengunduh `agent.py`, `popup_message.py`, & `requirements.txt` langsung dari server Anda ke `%LOCALAPPDATA%\SIMON-PC\agent`.
-   - Menginstall dependensi Python (`psutil`, `pillow`, `pyautogui`) jika belum ada.
+   - Menginstall dependensi Python (`psutil`, `pillow`, `pyautogui`) secara senyap jika belum ada.
+   - Mendeteksi & mengirim lokasi akurat perangkat via **Windows Location Service (GPS/Wi-Fi)**.
    - Menanam launcher silent (`launch_silent.vbs` via `wscript.exe`) di Windows Startup (`HKCU\...\Run`, tanpa hak Admin) dan langsung menjalankannya di background.
-   - Setelah muncul pesan sukses, jendela PowerShell boleh langsung ditutup.
+   - Setelah muncul pesan sukses, jendela CMD/PowerShell boleh langsung ditutup. Untuk update versi agent berikutnya, seluruh PC client akan **auto-update otomatis** saat heartbeat tanpa perlu menjalankan ulang perintah ini.
 
 ### Melepas Agent dari PC Client
 - **Otomatis (Auto-Uninstall):** cukup klik **Hapus** pada device di halaman `/devices`. Saat heartbeat berikutnya (~5 detik), agent otomatis menghapus dirinya dari Windows Startup dan menghentikan prosesnya sendiri.
