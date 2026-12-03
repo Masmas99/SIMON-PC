@@ -389,7 +389,7 @@
         }
 
         const runUrl = `${serverUrl}/agent/run.ps1?uuid=${encodeURIComponent(device.agent_uuid)}&token=${encodeURIComponent(device.api_token)}`;
-        const commandLine = `irm "${runUrl}" | iex`;
+        const commandLine = `powershell -NoProfile -ExecutionPolicy Bypass -Command "irm '${runUrl}' | iex"`;
 
         return {
             command: commandLine,
@@ -414,7 +414,7 @@
                 <div class="text-start">
                     ${deviceIpHtml}
                     <div><strong>Server URL:</strong> ${escapeHtml(payload.serverUrl)}</div>
-                    <p class="mb-2 mt-2">Salin dan jalankan perintah ini di komputer target:</p>
+                    <p class="mb-2 mt-2">Salin dan jalankan perintah ini di <strong>CMD</strong> atau <strong>PowerShell</strong> komputer target:</p>
                     <pre class="bg-light p-3 rounded text-break" style="white-space: pre-wrap; word-break: break-word;">${escapeHtml(payload.command)}</pre>
                 </div>
             `,
@@ -467,13 +467,13 @@
         if (connectCommand) {
             container.innerHTML += `
                 <div class="col-12 mt-3">
-                    <div class="fw-semibold">Perintah Koneksi</div>
-                    <pre class="bg-light p-3 rounded text-break" style="white-space: pre-wrap; word-break: break-word;">${escapeHtml(connectCommand.command)}</pre>
+                    <div class="fw-semibold mb-1">Perintah Koneksi (Bisa di CMD &amp; PowerShell)</div>
+                    <pre class="bg-light p-3 rounded text-break mb-0" style="white-space: pre-wrap; word-break: break-word;">${escapeHtml(connectCommand.command)}</pre>
                 </div>
             `;
         }
 
-        const modal = new bootstrap.Modal(deviceDetailModal);
+        const modal = bootstrap.Modal.getOrCreateInstance(deviceDetailModal);
         modal.show();
     }
 
