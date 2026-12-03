@@ -589,52 +589,6 @@
             refreshButton.addEventListener('click', loadDevices);
         }
 
-        const updateAllBtn = document.getElementById('updateAllAgentsButton');
-        if (updateAllBtn) {
-            updateAllBtn.addEventListener('click', async () => {
-                const latest = devicesTable?.getAttribute('data-latest-agent-version') || '';
-                const confirm = await Swal.fire({
-                    icon: 'question',
-                    title: 'Update Semua Agent Online?',
-                    text: `Semua PC yang sedang Online akan otomatis mengunduh agent v${latest} dan restart diam-diam di background.`,
-                    showCancelButton: true,
-                    confirmButtonText: 'Ya, Update Sekarang',
-                    cancelButtonText: 'Batal',
-                });
-                if (!confirm.isConfirmed) return;
-
-                updateAllBtn.disabled = true;
-                try {
-                    const res = await fetch(`${baseUrl}/ajax/commands?action=create`, {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'X-Requested-With': 'XMLHttpRequest',
-                            'X-CSRF-TOKEN': getCsrfTokenValue(),
-                        },
-                        body: JSON.stringify({
-                            device_id: 'all_online',
-                            command_type: 'update_agent',
-                            payload: latest,
-                        }),
-                    });
-                    const json = await res.json();
-                    if (!res.ok || json.success === false) {
-                        throw new Error(json.message || 'Gagal mengirim perintah update.');
-                    }
-                    Swal.fire({
-                        icon: 'success',
-                        title: 'Perintah Update Terkirim',
-                        text: json.message || 'Semua agent online akan segera memperbarui diri secara otomatis.',
-                    });
-                } catch (err) {
-                    Swal.fire({ icon: 'error', title: 'Gagal', text: err.message });
-                } finally {
-                    updateAllBtn.disabled = false;
-                }
-            });
-        }
-
         bindTableEvents();
         loadEmployeeOptions();
         loadDevices();

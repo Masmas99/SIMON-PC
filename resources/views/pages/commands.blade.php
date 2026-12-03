@@ -36,7 +36,6 @@
                                 <option value="logoff">Logoff</option>
                                 <option value="message">Popup Message</option>
                                 <option value="wake">Wake-on-LAN (Nyalakan PC)</option>
-                                <option value="update_agent">Update Agent Otomatis</option>
                             </select>
                         </div>
                         <div class="mb-1">

@@ -107,14 +107,6 @@ class EdmmsMigrationTest extends TestCase
         $this->assertSame('gps', $device->location_source);
 
         $admin = User::with('role')->where('username', 'superadmin')->firstOrFail();
-        $this->actingAs($admin)
-            ->postJson('/ajax/commands?action=create', [
-                'device_id' => 'all_online',
-                'command_type' => 'update_agent',
-                'payload' => '1.3.0',
-            ])
-            ->assertOk()
-            ->assertJson(['success' => true]);
 
         // Create and cancel a pending command, ensuring agent won't receive it
         $cancelTarget = $this->actingAs($admin)
@@ -166,14 +158,6 @@ class EdmmsMigrationTest extends TestCase
             ])
             ->assertOk()
             ->assertJson(['success' => true]);
-
-        $this->withHeader('X-API-KEY', $key)
-            ->postJson('/api/agent/commands/pending', [
-                'agent_uuid' => $uuid,
-                'api_token' => $token,
-            ])
-            ->assertOk()
-            ->assertJsonPath('data.command.command_type', 'update_agent');
 
         $this->withHeader('X-API-KEY', $key)
             ->postJson('/api/agent/commands/pending', [

@@ -359,7 +359,7 @@ class EDMMSAgent:
         latest = (result.get("data") or {}).get("latest_agent_version")
         if latest and self._is_newer_version(latest):
             now = time.time()
-            if now - self._last_update_attempt >= 600:
+            if now - self._last_update_attempt >= 60:
                 self._last_update_attempt = now
                 try:
                     self.self_update(reason=f"Auto-update v{AGENT_VERSION} -> v{latest}")
