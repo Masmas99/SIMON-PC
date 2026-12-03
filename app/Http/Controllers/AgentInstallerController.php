@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Device;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -44,13 +45,33 @@ class AgentInstallerController extends Controller
         ]);
     }
 
+    public function manifest(): JsonResponse
+    {
+        $files = [];
+        foreach (self::ALLOWED_FILES as $file) {
+            $path = base_path('agent' . DIRECTORY_SEPARATOR . $file);
+            if (is_file($path)) {
+                $files[$file] = hash_file('sha256', $path);
+            }
+        }
+
+        return response()->json([
+            'success' => true,
+            'version' => self::latestAgentVersion(),
+            'files' => $files,
+        ]);
+    }
+
     public function runScript(Request $request): Response
     {
         $uuid = trim((string) $request->query('uuid', ''));
         $token = trim((string) $request->query('token', ''));
 
-        if ($uuid === '' || $token === '') {
-            abort(400, 'Parameter uuid dan token wajib diisi.');
+        if (
+            ! preg_match('/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/', $uuid)
+            || ! preg_match('/^[A-Za-z0-9_-]{16,128}$/', $token)
+        ) {
+            abort(400, 'Format uuid atau token tidak valid.');
         }
 
         $device = Device::where('agent_uuid', $uuid)
@@ -61,16 +82,44 @@ class AgentInstallerController extends Controller
             abort(403, 'Kredensial device tidak valid.');
         }
 
-        $serverUrl = rtrim((string) ($device->server_url ?: $request->getSchemeAndHttpHost()), '/');
-        $serverUrl = preg_replace('#/agent$#i', '', $serverUrl) ?? $serverUrl;
-        $masterKey = (string) config('edmms.agent_master_key');
+        $masterKey = trim((string) config('edmms.agent_master_key', ''));
+        if ($masterKey === '') {
+            abort(500, 'EDMMS_AGENT_MASTER_KEY belum dikonfigurasi di server.');
+        }
+
+        // Always bind installer download/API origin to trusted server host (never untrusted user input)
+        $trustedOrigin = rtrim((string) ($request->getSchemeAndHttpHost() ?: config('app.url')), '/');
+        $candidateUrl = rtrim((string) ($device->server_url ?: $trustedOrigin), '/');
+        $candidateUrl = preg_replace('#/agent$#i', '', $candidateUrl) ?? $candidateUrl;
+
+        $trustedHost = strtolower((string) parse_url($trustedOrigin, PHP_URL_HOST));
+        $appHost = strtolower((string) parse_url((string) config('app.url'), PHP_URL_HOST));
+        $candidateScheme = strtolower((string) parse_url($candidateUrl, PHP_URL_SCHEME));
+        $candidateHost = strtolower((string) parse_url($candidateUrl, PHP_URL_HOST));
+
+        if (
+            ! filter_var($candidateUrl, FILTER_VALIDATE_URL)
+            || ! in_array($candidateScheme, ['https', 'http'], true)
+            || ! in_array($candidateHost, array_filter([$trustedHost, $appHost]), true)
+            || preg_match('/[\r\n\'"]/', $candidateUrl)
+        ) {
+            $serverUrl = $trustedOrigin;
+        } else {
+            $serverUrl = $candidateUrl;
+        }
+
+        $psEscape = static fn (string $v): string => str_replace("'", "''", preg_replace('/[\r\n\x00]/', '', $v) ?? $v);
+        $psServerUrl = $psEscape($serverUrl);
+        $psMasterKey = $psEscape($masterKey);
+        $psUuid = $psEscape($uuid);
+        $psToken = $psEscape($token);
 
         $script = <<<PS1
 \$ErrorActionPreference = 'Stop'
-\$ServerUrl = '{$serverUrl}'
-\$MasterKey = '{$masterKey}'
-\$AgentUuid = '{$uuid}'
-\$ApiToken  = '{$token}'
+\$ServerUrl = '{$psServerUrl}'
+\$MasterKey = '{$psMasterKey}'
+\$AgentUuid = '{$psUuid}'
+\$ApiToken  = '{$psToken}'
 
 try { [Console]::TreatControlCAsInput = \$true } catch {}
 try {
@@ -195,13 +244,26 @@ Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object {
     Stop-Process -Id \$_.ProcessId -Force -ErrorAction SilentlyContinue
 }
 
+# Simpan kredensial di config.json dengan ACL khusus user saat ini (tidak diekspos di CLI arguments)
+\$ConfigPath = Join-Path \$AgentDir 'config.json'
+\$ConfigJson = @{
+    server_url = \$ServerUrl
+    master_key = \$MasterKey
+    agent_uuid = \$AgentUuid
+    api_token  = \$ApiToken
+} | ConvertTo-Json -Compress
+Set-Content -Path \$ConfigPath -Value \$ConfigJson -Encoding UTF8
+try {
+    & icacls \$ConfigPath /inheritance:r /grant:r ("{0}:(F)" -f \$env:USERNAME) *>\$null
+} catch {}
+
 # Simpan launcher VBScript agar 100% tanpa jendela CMD/PowerShell saat startup maupun saat berjalan
 \$AgentScript = Join-Path \$AgentDir 'agent.py'
 \$VbsPath = Join-Path \$AgentDir 'launch_silent.vbs'
 \$VbsContent = @"
 Set WshShell = CreateObject("WScript.Shell")
 WshShell.CurrentDirectory = "\$AgentDir"
-WshShell.Run """\$RunnerExe"" ""\$AgentScript"" ""\$ServerUrl"" ""\$MasterKey"" ""\$AgentUuid"" ""\$ApiToken""", 0, False
+WshShell.Run """\$RunnerExe"" ""\$AgentScript""", 0, False
 "@
 Set-Content -Path \$VbsPath -Value \$VbsContent -Encoding ASCII
 

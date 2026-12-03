@@ -101,7 +101,7 @@ class EdmmsMigrationTest extends TestCase
             ])
             ->assertOk()
             ->assertJson(['success' => true])
-            ->assertJsonPath('data.latest_agent_version', '1.3.2');
+            ->assertJsonPath('data.latest_agent_version', '1.4.0');
 
         $device = \App\Models\Device::where('agent_uuid', $uuid)->firstOrFail();
         $this->assertSame('gps', $device->location_source);
@@ -174,6 +174,28 @@ class EdmmsMigrationTest extends TestCase
             ->assertSee('SIMON-PC')
             ->assertSee($uuid);
 
+        // Verify register takeover is blocked when token is missing or wrong
+        $this->withHeader('X-API-KEY', $key)
+            ->postJson('/api/agent/register', [
+                'agent_uuid' => $uuid,
+                'hostname' => 'HIJACKED',
+            ])
+            ->assertStatus(401);
+
+        $this->withHeader('X-API-KEY', $key)
+            ->postJson('/api/agent/register', [
+                'agent_uuid' => $uuid,
+                'api_token' => 'wrong-token-1234567890',
+                'hostname' => 'HIJACKED',
+            ])
+            ->assertStatus(401);
+
+        // Verify agent manifest returns SHA-256 hashes
+        $this->getJson('/agent/manifest')
+            ->assertOk()
+            ->assertJsonPath('version', '1.4.0')
+            ->assertJsonStructure(['files' => ['agent.py', 'popup_message.py', 'requirements.txt']]);
+
         // Soft-delete device and verify 410 self_uninstall signal
         \App\Models\Device::where('agent_uuid', $uuid)->update(['is_active' => false]);
         $this->withHeader('X-API-KEY', $key)
@@ -183,5 +205,55 @@ class EdmmsMigrationTest extends TestCase
             ])
             ->assertStatus(410)
             ->assertJsonPath('data.action', 'self_uninstall');
+    }
+
+    public function test_security_rbac_csrf_get_injection_and_inactive_user(): void
+    {
+        $admin = User::with('role')->where('username', 'superadmin')->firstOrFail();
+        $viewer = User::with('role')->where('username', 'viewer')->firstOrFail();
+
+        // Create a valid device as admin
+        $created = $this->actingAs($admin)
+            ->postJson('/ajax/devices?action=create', [
+                'hostname' => 'SEC-PC-01',
+                'server_url' => 'https://mashudicloud.me',
+            ])
+            ->assertOk();
+        $deviceId = $created->json('data.device_id');
+
+        // 1. Viewer cannot access commands, mutate devices, resolve alerts, or read api_token
+        $this->actingAs($viewer)->getJson('/ajax/commands?action=list')->assertStatus(403);
+        $this->actingAs($viewer)->postJson('/ajax/commands?action=create', [
+            'device_id' => 'all_online',
+            'command_type' => 'shutdown',
+        ])->assertStatus(403);
+        $this->actingAs($viewer)->postJson('/ajax/devices?action=delete', ['id' => $deviceId])->assertStatus(403);
+        $this->actingAs($viewer)->postJson('/ajax/alerts?action=resolve', ['alert_id' => 1])->assertStatus(403);
+        $this->actingAs($viewer)
+            ->getJson("/ajax/devices?action=detail&device_id={$deviceId}")
+            ->assertOk()
+            ->assertJsonPath('data.api_token', null);
+
+        // 2. Mutation actions via HTTP GET must return 405 Method Not Allowed
+        $this->actingAs($admin)->getJson('/ajax/master?action=create_division&name=Evil')->assertStatus(405);
+        $this->actingAs($admin)->getJson('/ajax/devices?action=delete&id=' . $deviceId)->assertStatus(405);
+        $this->actingAs($admin)->getJson('/ajax/commands?action=create&device_id=all&command_type=shutdown')->assertStatus(405);
+        $this->actingAs($admin)->getJson('/ajax/alerts?action=resolve&alert_id=1')->assertStatus(405);
+
+        // 3. Malicious server_url injection rejected with 422
+        $this->actingAs($admin)
+            ->postJson('/ajax/devices?action=create', [
+                'hostname' => 'EVIL-PC',
+                'server_url' => "https://evil.com'; calc.exe; #",
+            ])
+            ->assertStatus(422);
+
+        // 4. Unauthenticated screenshot route redirects to login
+        \Illuminate\Support\Facades\Auth::logout();
+        $this->get('/monitoring/screenshot/1')->assertRedirect('/login');
+
+        // 5. Deactivated user session is immediately rejected
+        $viewer->update(['is_active' => false]);
+        $this->actingAs($viewer)->getJson('/ajax/dashboard?action=stats')->assertStatus(401);
     }
 }

@@ -17,15 +17,18 @@ class PruneScreenshots extends Command
     public function handle(): int
     {
         $dryRun = (bool) $this->option('dry-run');
-        $uploadDir = (string) config('edmms.screenshots.path', public_path('assets/uploads/screenshots'));
+        $uploadDir = (string) config('edmms.screenshots.path', storage_path('app/private/screenshots'));
+        $legacyDir = public_path('assets/uploads/screenshots');
         $allowedExt = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
 
         $filesToDelete = [];
-        if (is_dir($uploadDir)) {
-            foreach (File::allFiles($uploadDir) as $file) {
-                $ext = strtolower($file->getExtension());
-                if (in_array($ext, $allowedExt, true)) {
-                    $filesToDelete[] = $file->getPathname();
+        foreach (array_unique([$uploadDir, $legacyDir]) as $dir) {
+            if (is_dir($dir)) {
+                foreach (File::allFiles($dir) as $file) {
+                    $ext = strtolower($file->getExtension());
+                    if (in_array($ext, $allowedExt, true)) {
+                        $filesToDelete[] = $file->getPathname();
+                    }
                 }
             }
         }

@@ -22,14 +22,18 @@ Route::get('/', function () {
 // Public agent bootstrapper & file download (served directly from this server)
 Route::get('/agent/download/{file}', [AgentInstallerController::class, 'download'])
     ->where('file', '[A-Za-z0-9._-]+');
+Route::get('/agent/manifest', [AgentInstallerController::class, 'manifest']);
 Route::get('/agent/run.ps1', [AgentInstallerController::class, 'runScript']);
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/dashboard', [PageController::class, 'dashboard'])->name('dashboard');
     Route::get('/devices', [PageController::class, 'devices'])->name('devices.index');
     Route::get('/monitoring/realtime', [PageController::class, 'monitoringRealtime'])->name('monitoring.realtime');
     Route::get('/monitoring/history', [PageController::class, 'monitoringHistory'])->name('monitoring.history');
     Route::get('/monitoring/map', [PageController::class, 'monitoringMap'])->name('monitoring.map');
+    Route::get('/monitoring/screenshot/{screenshot}', [MonitoringAjaxController::class, 'serveScreenshot'])
+        ->whereNumber('screenshot')
+        ->name('monitoring.screenshot.file');
     Route::get('/hardware', [PageController::class, 'hardware'])->name('hardware.index');
     Route::get('/software', [PageController::class, 'software'])->name('software.index');
     Route::get('/alerts', [PageController::class, 'alerts'])->name('alerts.index');
@@ -57,8 +61,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/software', [InventoryAjaxController::class, 'software']);
         Route::get('/alerts', [AlertAjaxController::class, 'handle']);
         Route::post('/alerts', [AlertAjaxController::class, 'handle']);
-        Route::get('/commands', [CommandAjaxController::class, 'handle']);
-        Route::post('/commands', [CommandAjaxController::class, 'handle']);
+        Route::get('/commands', [CommandAjaxController::class, 'handle'])->middleware('role:super_admin,admin');
+        Route::post('/commands', [CommandAjaxController::class, 'handle'])->middleware('role:super_admin,admin');
         Route::get('/master', [MasterAjaxController::class, 'handle'])->middleware('role:super_admin,admin');
         Route::post('/master', [MasterAjaxController::class, 'handle'])->middleware('role:super_admin,admin');
         Route::post('/settings', [SettingsAjaxController::class, 'updatePassword']);

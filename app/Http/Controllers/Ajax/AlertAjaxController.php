@@ -41,6 +41,14 @@ class AlertAjaxController extends Controller
 
     private function resolve(Request $request): JsonResponse
     {
+        if (! $request->isMethod('post')) {
+            return response()->json(['success' => false, 'message' => 'Method tidak diizinkan.', 'data' => null], 405);
+        }
+
+        if (! $request->user()?->hasRole(['super_admin', 'admin'])) {
+            return response()->json(['success' => false, 'message' => 'Akses ditolak. Hanya Admin yang dapat menyelesaikan alert.', 'data' => null], 403);
+        }
+
         $alertId = (int) $request->input('alert_id', 0);
         if ($alertId <= 0) {
             return response()->json(['success' => false, 'message' => 'alert_id diperlukan.', 'data' => null], 400);

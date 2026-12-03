@@ -34,8 +34,16 @@ class AgentController extends Controller
         $apiToken = trim((string) ($data['api_token'] ?? ''));
 
         if ($device) {
-            if ($apiToken === '') {
-                $apiToken = $device->api_token;
+            if (! $device->is_active) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Device telah dihapus oleh administrator.',
+                    'data' => ['action' => 'self_uninstall'],
+                ], 410);
+            }
+
+            if ($apiToken === '' || ! hash_equals($device->api_token, $apiToken)) {
+                return $this->fail('Token perangkat tidak valid untuk agent_uuid ini.', 401);
             }
 
             $existingHostname = trim((string) ($device->hostname ?? ''));
@@ -44,7 +52,6 @@ class AgentController extends Controller
                 : ($data['hostname'] ?? 'unknown');
 
             $device->update([
-                'api_token' => $apiToken,
                 'hostname' => $resolvedHostname,
                 'computer_name' => $data['computer_name'] ?? $data['hostname'] ?? $device->computer_name,
                 'mac_address' => $data['mac_address'] ?? $device->mac_address,
@@ -269,6 +276,11 @@ class AgentController extends Controller
             return $this->fail('Screenshot tidak ditemukan.', 400);
         }
 
+        $maxSize = (int) config('edmms.screenshots.max_size', 5 * 1024 * 1024);
+        if (strlen($base64) > (int) ceil($maxSize * 1.4)) {
+            return $this->fail('Ukuran payload screenshot melebihi batas maksimal (5 MB).', 413);
+        }
+
         if (preg_match('/^data:image\/(\w+);base64,/', $base64, $match)) {
             $extension = strtolower($match[1]);
             $base64 = substr($base64, strpos($base64, ',') + 1);
@@ -284,8 +296,8 @@ class AgentController extends Controller
         $base64 = preg_replace('/[^A-Za-z0-9+\/=]/', '', $base64) ?? $base64;
         $binary = base64_decode($base64, true);
 
-        if ($binary === false || @getimagesizefromstring($binary) === false) {
-            return $this->fail('Data screenshot tidak valid.', 400);
+        if ($binary === false || strlen($binary) > $maxSize || @getimagesizefromstring($binary) === false) {
+            return $this->fail('Data screenshot tidak valid atau melebihi batas ukuran.', 400);
         }
 
         $uploadDir = (string) config('edmms.screenshots.path');

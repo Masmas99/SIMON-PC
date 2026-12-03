@@ -11,13 +11,13 @@ Run this script as the Windows user who should own the task, ideally the user th
 #>
 
 param(
-    [string]$TaskName = 'EDMMS Agent',
-    [string]$PythonPath = 'python',
+    [string]$TaskName = 'SIMON-PC Agent',
+    [string]$PythonPath = 'pythonw',
     [string]$AgentScript = 'C:\SIMON-PC\agent\agent.py',
-    [string]$ServerUrl = 'https://mashudicloud.me',
-    [string]$MasterKey = 'b699b63319cb4e118bbc4794acfe51f992a235b8',
-    [string]$AgentUuid = '30d0b7ad-c386-46ad-8baa-cd39b1378de6',
-    [string]$ApiToken = 'dc1ca7013764a770263b922392f90a9749fa6d7d'
+    [Parameter(Mandatory = $true)][string]$ServerUrl,
+    [Parameter(Mandatory = $true)][string]$MasterKey,
+    [Parameter(Mandatory = $true)][string]$AgentUuid,
+    [Parameter(Mandatory = $true)][string]$ApiToken
 )
 
 $agentDirectory = Split-Path -Path $AgentScript -Parent

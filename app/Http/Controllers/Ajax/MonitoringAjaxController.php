@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Ajax;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\Device;
+use App\Models\DeviceScreenshot;
 use App\Services\GeoLocationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class MonitoringAjaxController extends Controller
 {
@@ -64,7 +66,7 @@ class MonitoringAjaxController extends Controller
                    latest.network_upload_kbps, latest.network_download_kbps,
                    latest.internet_speed_mbps, latest.battery_percent,
                    latest.temperature_c, latest.uptime_seconds, latest.recorded_at,
-                   latest_screenshot.screenshot_path, latest_screenshot.screenshot_at
+                   latest_screenshot.screenshot_id, latest_screenshot.screenshot_path, latest_screenshot.screenshot_at
             FROM devices d
             LEFT JOIN (
                 SELECT dm.device_id, dm.cpu_usage, dm.ram_usage, dm.disk_usage,
@@ -75,7 +77,7 @@ class MonitoringAjaxController extends Controller
                 FROM device_monitoring dm
             ) latest ON latest.device_id = d.id AND latest.rn = 1
             LEFT JOIN (
-                SELECT ds.device_id, ds.file_path AS screenshot_path, ds.captured_at AS screenshot_at,
+                SELECT ds.id AS screenshot_id, ds.device_id, ds.file_path AS screenshot_path, ds.captured_at AS screenshot_at,
                        ROW_NUMBER() OVER (PARTITION BY ds.device_id ORDER BY ds.captured_at DESC) AS rn
                 FROM device_screenshots ds
             ) latest_screenshot ON latest_screenshot.device_id = d.id AND latest_screenshot.rn = 1
@@ -83,6 +85,12 @@ class MonitoringAjaxController extends Controller
             ORDER BY d.status DESC, latest.recorded_at DESC
             LIMIT 200
         ");
+
+        foreach ($rows as $row) {
+            if (! empty($row->screenshot_id)) {
+                $row->screenshot_path = route('monitoring.screenshot.file', ['screenshot' => $row->screenshot_id]);
+            }
+        }
 
         return response()->json(['success' => true, 'message' => 'OK', 'data' => $rows]);
     }
@@ -148,26 +156,64 @@ class MonitoringAjaxController extends Controller
             return response()->json(['success' => false, 'message' => 'Screenshot tidak ditemukan untuk device ini.', 'data' => null], 404);
         }
 
-        $filePath = ltrim(str_replace('\\', '/', (string) $row->file_path), '/');
-        $localFile = public_path($filePath);
-
-        if (! preg_match('#^https?://#i', $filePath) && ! is_file($localFile)) {
+        $fullPath = $this->resolveScreenshotFilePath((string) $row->file_path);
+        if ($fullPath === null) {
             return response()->json(['success' => false, 'message' => 'Screenshot file tidak ditemukan di server.', 'data' => null], 404);
         }
 
-        $fileUrl = preg_match('#^https?://#i', $filePath) ? $filePath : asset($filePath);
+        $fileUrl = route('monitoring.screenshot.file', ['screenshot' => $row->id]);
 
         return response()->json([
             'success' => true,
             'message' => 'OK',
             'data' => [
                 'id' => $row->id,
-                'file_path' => $filePath,
+                'file_path' => $fileUrl,
                 'file_url' => $fileUrl,
                 'captured_at' => $row->captured_at,
                 'hostname' => $row->hostname,
             ],
         ]);
+    }
+
+    public function serveScreenshot(int $screenshot): BinaryFileResponse
+    {
+        $record = DeviceScreenshot::find($screenshot);
+        if (! $record) {
+            abort(404);
+        }
+
+        $fullPath = $this->resolveScreenshotFilePath((string) $record->file_path);
+        if ($fullPath === null) {
+            abort(404);
+        }
+
+        return response()->file($fullPath, [
+            'Cache-Control' => 'private, no-store, max-age=0',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    private function resolveScreenshotFilePath(string $storedPath): ?string
+    {
+        $filename = basename(str_replace('\\', '/', $storedPath));
+        if ($filename === '' || $filename === '.' || $filename === '..') {
+            return null;
+        }
+
+        $privatePath = rtrim((string) config('edmms.screenshots.path', storage_path('app/private/screenshots')), '/\\')
+            . DIRECTORY_SEPARATOR . $filename;
+        if (is_file($privatePath)) {
+            return $privatePath;
+        }
+
+        // Backwards compatibility for legacy screenshots captured before private storage migration
+        $legacyPath = public_path('assets/uploads/screenshots/' . $filename);
+        if (is_file($legacyPath)) {
+            return $legacyPath;
+        }
+
+        return null;
     }
 
     private function history(Request $request): JsonResponse

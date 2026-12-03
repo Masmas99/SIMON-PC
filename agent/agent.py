@@ -30,6 +30,7 @@ import urllib.error
 import logging
 import threading
 import py_compile
+import hashlib
 
 
 from dataclasses import dataclass
@@ -59,7 +60,7 @@ except ImportError:
 
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-AGENT_VERSION = "1.3.2"
+AGENT_VERSION = "1.4.0"
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0) if platform.system() == "Windows" else 0
 
 logging.basicConfig(
@@ -321,9 +322,8 @@ class EDMMSAgent:
 
 
         logging.info(
-
-            f"REGISTER {result}"
-
+            "REGISTER OK (device_id=%s)",
+            (result.get("data") or {}).get("device_id"),
         )
 
 
@@ -796,16 +796,35 @@ class EDMMSAgent:
 
     def _download_and_apply_update(self):
         base_server = self.config.server_url.rstrip("/")
+        parsed = urllib.parse.urlparse(base_server)
+        is_local = (parsed.hostname or "").lower() in ("localhost", "127.0.0.1")
+        if parsed.scheme != "https" and not is_local:
+            raise Exception("Auto-update hanya diizinkan melalui HTTPS.")
+
+        manifest_url = f"{base_server}/agent/manifest"
+        with urllib.request.urlopen(manifest_url, timeout=15) as mresp:
+            manifest = json.loads(mresp.read().decode("utf-8"))
+
+        expected_hashes = (manifest.get("files") or {}) if isinstance(manifest, dict) else {}
         files = ["agent.py", "popup_message.py", "requirements.txt"]
         staged = []
 
         for filename in files:
+            expected_sha = str(expected_hashes.get(filename) or "").strip().lower()
+            if len(expected_sha) != 64:
+                raise Exception(f"Checksum SHA-256 untuk {filename} tidak tersedia di manifest.")
+
             url = f"{base_server}/agent/download/{filename}"
             tmp_path = os.path.join(BASE_DIR, f"{filename}.tmp")
             with urllib.request.urlopen(url, timeout=20) as resp:
                 content = resp.read()
             if not content:
                 raise Exception(f"File {filename} kosong dari server.")
+
+            actual_sha = hashlib.sha256(content).hexdigest().lower()
+            if actual_sha != expected_sha:
+                raise Exception(f"Verifikasi SHA-256 gagal untuk {filename}.")
+
             with open(tmp_path, "wb") as fh:
                 fh.write(content)
             if filename.endswith(".py"):
@@ -1963,42 +1982,33 @@ class EDMMSAgent:
 # ==========================================
 
 
-def main():
-
-
-    if len(sys.argv) < 5:
-
-        print(
-"""
-EDMMS Agent
-
-Usage:
-
-python agent.py SERVER_URL MASTER_KEY UUID TOKEN
-
-
-Example:
-
-python agent.py http://192.168.1.9/edmms KEY UUID TOKEN
-
-"""
+def _load_agent_config():
+    if len(sys.argv) >= 5:
+        return AgentConfig(
+            server_url=sys.argv[1],
+            master_key=sys.argv[2],
+            agent_uuid=sys.argv[3],
+            api_token=sys.argv[4],
         )
 
-        sys.exit(1)
+    cfg_path = os.path.join(BASE_DIR, "config.json")
+    if os.path.isfile(cfg_path):
+        with open(cfg_path, "r", encoding="utf-8-sig") as fh:
+            raw = json.load(fh)
+        if all(raw.get(k) for k in ("server_url", "master_key", "agent_uuid", "api_token")):
+            return AgentConfig(
+                server_url=str(raw["server_url"]),
+                master_key=str(raw["master_key"]),
+                agent_uuid=str(raw["agent_uuid"]),
+                api_token=str(raw["api_token"]),
+            )
+
+    print("SIMON-PC Agent: config.json tidak ditemukan dan argumen CLI tidak lengkap.")
+    sys.exit(1)
 
 
-
-    config = AgentConfig(
-
-        server_url=sys.argv[1],
-
-        master_key=sys.argv[2],
-
-        agent_uuid=sys.argv[3],
-
-        api_token=sys.argv[4]
-
-    )
+def main():
+    config = _load_agent_config()
 
 
 

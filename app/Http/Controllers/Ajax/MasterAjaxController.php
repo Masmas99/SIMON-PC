@@ -23,6 +23,15 @@ class MasterAjaxController extends Controller
             return response()->json(['success' => false, 'message' => 'Anda tidak memiliki izin untuk mengakses resource ini.', 'data' => null], 403);
         }
 
+        $writeActions = [
+            'create_division', 'update_division', 'delete_division',
+            'create_employee', 'update_employee', 'delete_employee',
+            'create_user', 'update_user', 'delete_user',
+        ];
+        if (in_array($action, $writeActions, true) && ! $request->isMethod('post')) {
+            return $this->fail('Method tidak diizinkan.', 405);
+        }
+
         return match ($action) {
             'divisions' => $this->ok(Division::orderBy('name')->get()),
             'create_division' => $this->createDivision($request),
@@ -240,12 +249,13 @@ class MasterAjaxController extends Controller
             return $this->fail('User tidak ditemukan.', 404);
         }
 
+        $isActive = $request->has('is_active') ? (bool) $request->input('is_active') : true;
         $updates = [
             'role_id' => (int) $request->input('role_id', 3),
             'full_name' => $fullName,
             'username' => $username,
             'email' => $email,
-            'is_active' => $request->has('is_active') ? (bool) $request->input('is_active') : true,
+            'is_active' => $isActive,
         ];
 
         $password = (string) $request->input('password', '');
@@ -253,7 +263,15 @@ class MasterAjaxController extends Controller
             $updates['password'] = $password;
         }
 
+        if (! $isActive) {
+            $updates['remember_token'] = null;
+        }
+
         $user->update($updates);
+
+        if (! $isActive) {
+            $this->revokeUserSessions($id);
+        }
 
         return $this->ok(['id' => $id]);
     }
@@ -264,9 +282,21 @@ class MasterAjaxController extends Controller
         if ($id <= 0) {
             return $this->fail('ID user tidak valid.');
         }
+        $this->revokeUserSessions($id);
         User::where('id', $id)->delete();
 
         return $this->ok(['id' => $id]);
+    }
+
+    private function revokeUserSessions(int $userId): void
+    {
+        try {
+            DB::table(config('session.table', 'sessions'))
+                ->where('user_id', $userId)
+                ->delete();
+        } catch (\Throwable) {
+            // Session driver may not be database (e.g., array/file in testing)
+        }
     }
 
     private function ok(mixed $data = null): JsonResponse

@@ -249,7 +249,6 @@
         window.edmmsCurrentRole = '{{ $currentRole }}';
         window.agentPythonExe = @json(config('edmms.agent.python_exe'));
         window.agentScriptPath = @json(config('edmms.agent.script_path'));
-        window.agentMasterKey = @json(config('edmms.agent_master_key'));
     </script>
     <script src="{{ asset('assets/js/app.js') }}?v={{ config('edmms.version') }}"></script>
     <script src="{{ asset('assets/js/pwa.js') }}?v={{ config('edmms.version') }}"></script>

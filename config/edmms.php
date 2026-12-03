@@ -3,9 +3,9 @@
 return [
     'app_name' => env('EDMMS_APP_NAME', 'Sistem Informasi Monitoring PC'),
     'short_name' => env('EDMMS_SHORT_NAME', 'SIMON-PC'),
-    'version' => env('EDMMS_VERSION', '1.3.2'),
+    'version' => env('EDMMS_VERSION', '1.4.0'),
 
-    'agent_master_key' => env('EDMMS_AGENT_MASTER_KEY', 'b699b63319cb4e118bbc4794acfe51f992a235b8'),
+    'agent_master_key' => env('EDMMS_AGENT_MASTER_KEY', ''),
 
     'agent' => [
         'python_exe' => env('EDMMS_AGENT_PYTHON_EXE', 'python'),
@@ -27,8 +27,8 @@ return [
     ],
 
     'screenshots' => [
-        'path' => public_path('assets/uploads/screenshots'),
-        'relative_dir' => 'assets/uploads/screenshots',
+        'path' => storage_path('app/private/screenshots'),
+        'relative_dir' => 'screenshots',
         'max_size' => 5 * 1024 * 1024,
     ],
 ];

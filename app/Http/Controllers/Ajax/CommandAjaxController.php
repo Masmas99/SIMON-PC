@@ -15,6 +15,10 @@ class CommandAjaxController extends Controller
 {
     public function handle(Request $request): JsonResponse
     {
+        if (! $request->user()?->hasRole(['super_admin', 'admin'])) {
+            return response()->json(['success' => false, 'message' => 'Akses ditolak. Hanya Admin yang dapat mengelola perintah remote.', 'data' => null], 403);
+        }
+
         return match ((string) $request->query('action', '')) {
             'list' => $this->list(),
             'create' => $this->create($request),
@@ -42,6 +46,10 @@ class CommandAjaxController extends Controller
 
     private function create(Request $request): JsonResponse
     {
+        if (! $request->isMethod('post')) {
+            return response()->json(['success' => false, 'message' => 'Method tidak diizinkan.', 'data' => null], 405);
+        }
+
         $rawDeviceId = $request->input('device_id');
         $commandType = (string) $request->input('command_type', '');
         $payload = $request->input('payload');

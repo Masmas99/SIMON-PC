@@ -32,5 +32,6 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
+        <env name="EDMMS_AGENT_MASTER_KEY" value="test-agent-master-key-for-phpunit"/>
     </php>
 </phpunit>
