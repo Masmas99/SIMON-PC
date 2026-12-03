@@ -99,12 +99,12 @@ function Show-SimonProgress([int]\$Target) {
 }
 
 Write-Host ''
-Write-Host '   ____ ___ __  __  ___  _   _       ____   ____ ' -ForegroundColor Cyan
-Write-Host '  / ___|_ _|  \\/  |/ _ \\| \\ | |     |  _ \\ / ___|' -ForegroundColor Cyan
-Write-Host '  \\___ \\| || |\\/| | | | |  \\| |_____| |_) | |    ' -ForegroundColor Blue
-Write-Host '   ___) | || |  | | |_| | |\\  |_____|  __/| |___ ' -ForegroundColor Blue
-Write-Host '  |____/___|_|  |_|\\___/|_| \\_|     |_|    \\____|' -ForegroundColor DarkCyan
-Write-Host '          Sistem Informasi Monitoring PC         ' -ForegroundColor Yellow
+Write-Host '      _____ ____ __  ___ ____   _   __      ____   ______' -ForegroundColor Cyan
+Write-Host '     / ___//  _//  |/  // __ \\ / | / /     / __ \\ / ____/' -ForegroundColor Cyan
+Write-Host '     \\__ \\ / / / /|_/ // / / //  |/ /_____/ /_/ // /     ' -ForegroundColor Blue
+Write-Host '    ___/ // / / /  / // /_/ // /|  /_____/ ____// /___   ' -ForegroundColor Blue
+Write-Host '   /____/___//_/  /_/ \\____//_/ |_/     /_/     \\____/   ' -ForegroundColor DarkCyan
+Write-Host '            Sistem Informasi Monitoring PC               ' -ForegroundColor Yellow
 Write-Host ''
 Show-SimonProgress 15
 
