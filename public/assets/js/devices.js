@@ -123,6 +123,8 @@
             return;
         }
 
+        const canManage = window.edmmsCurrentRole === 'super_admin' || window.edmmsCurrentRole === 'admin';
+
         devicesTableBody.innerHTML = filteredDevices.map((device) => `
             <tr data-device-id="${escapeHtml(device.id)}">
                 <td>${escapeHtml(device.hostname || '-')}</td>
@@ -133,10 +135,10 @@
                 <td>${escapeHtml(device.employee_name || '-')}</td>
                 <td>
                     <div class="device-action-group">
-                        <button type="button" class="btn-clay-action btn-connect" data-id="${escapeHtml(device.id)}" title="Perintah Koneksi"><i class="bi bi-terminal"></i> Koneksi</button>
+                        ${canManage ? `<button type="button" class="btn-clay-action btn-connect" data-id="${escapeHtml(device.id)}" title="Perintah Koneksi"><i class="bi bi-terminal"></i> Koneksi</button>` : ''}
                         <button type="button" class="btn-clay-action btn-detail" data-id="${escapeHtml(device.id)}" title="Detail"><i class="bi bi-eye"></i> Detail</button>
-                        <button type="button" class="btn-clay-action btn-edit" data-id="${escapeHtml(device.id)}" title="Edit"><i class="bi bi-pencil"></i> Edit</button>
-                        <button type="button" class="btn-clay-action btn-delete" data-id="${escapeHtml(device.id)}" title="Hapus"><i class="bi bi-trash"></i></button>
+                        ${canManage ? `<button type="button" class="btn-clay-action btn-edit" data-id="${escapeHtml(device.id)}" title="Edit"><i class="bi bi-pencil"></i> Edit</button>` : ''}
+                        ${canManage ? `<button type="button" class="btn-clay-action btn-delete" data-id="${escapeHtml(device.id)}" title="Hapus"><i class="bi bi-trash"></i></button>` : ''}
                     </div>
                 </td>
             </tr>

@@ -9,49 +9,60 @@ use Illuminate\View\View;
 
 class PageController extends Controller
 {
+    private function roleView(string $page, array $data = []): View
+    {
+        $folder = match (auth()->user()?->role_slug ?? 'viewer') {
+            'super_admin' => 'superadmin',
+            'admin' => 'admin',
+            default => 'viewer',
+        };
+
+        return view("pages.{$folder}.{$page}", $data);
+    }
+
     public function dashboard(): View
     {
-        return view('pages.dashboard');
+        return $this->roleView('dashboard');
     }
 
     public function devices(): View
     {
-        return view('pages.devices');
+        return $this->roleView('devices');
     }
 
     public function monitoringRealtime(): View
     {
-        return view('pages.monitoring.realtime');
+        return $this->roleView('monitoring.realtime');
     }
 
     public function monitoringHistory(): View
     {
-        return view('pages.monitoring.history');
+        return $this->roleView('monitoring.history');
     }
 
     public function monitoringMap(): View
     {
-        return view('pages.monitoring.map');
+        return $this->roleView('monitoring.map');
     }
 
     public function hardware(): View
     {
-        return view('pages.hardware');
+        return $this->roleView('hardware');
     }
 
     public function software(): View
     {
-        return view('pages.software');
+        return $this->roleView('software');
     }
 
     public function commands(): View
     {
-        return view('pages.commands');
+        return $this->roleView('commands');
     }
 
     public function alerts(): View
     {
-        return view('pages.alerts');
+        return $this->roleView('alerts');
     }
 
     public function reports(): View
@@ -79,14 +90,14 @@ class PageController extends Controller
             ->limit(8)
             ->get();
 
-        return view('pages.reports', compact('summary', 'alerts', 'activity'));
+        return $this->roleView('reports', compact('summary', 'alerts', 'activity'));
     }
 
     public function divisions(): View
     {
         $divisions = Division::orderBy('name')->get();
 
-        return view('pages.divisions', compact('divisions'));
+        return $this->roleView('divisions', compact('divisions'));
     }
 
     public function employees(): View
@@ -104,7 +115,7 @@ class PageController extends Controller
 
         $divisions = Division::orderBy('name')->get();
 
-        return view('pages.employees', compact('employees', 'divisions'));
+        return $this->roleView('employees', compact('employees', 'divisions'));
     }
 
     public function users(): View
@@ -120,11 +131,11 @@ class PageController extends Controller
 
         $roles = Role::orderBy('id')->get();
 
-        return view('pages.users', compact('users', 'roles'));
+        return $this->roleView('users', compact('users', 'roles'));
     }
 
     public function settings(): View
     {
-        return view('pages.settings');
+        return $this->roleView('settings');
     }
 }

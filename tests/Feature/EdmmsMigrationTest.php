@@ -47,6 +47,33 @@ class EdmmsMigrationTest extends TestCase
         foreach ($pages as $url) {
             $this->actingAs($admin)->get($url)->assertOk();
         }
+
+        // Verify Admin role views (all except /users)
+        $roleAdmin = User::with('role')->where('username', 'admin')->firstOrFail();
+        foreach (array_diff($pages, ['/users']) as $url) {
+            $this->actingAs($roleAdmin)->get($url)->assertOk();
+        }
+        $this->actingAs($roleAdmin)->get('/users')->assertStatus(403);
+
+        // Verify Viewer role views (read-only pages)
+        $viewer = User::with('role')->where('username', 'viewer')->firstOrFail();
+        $viewerPages = [
+            '/dashboard',
+            '/devices',
+            '/monitoring/realtime',
+            '/monitoring/history',
+            '/monitoring/map',
+            '/hardware',
+            '/software',
+            '/alerts',
+            '/reports',
+            '/settings',
+        ];
+        foreach ($viewerPages as $url) {
+            $this->actingAs($viewer)->get($url)->assertOk();
+        }
+        $this->actingAs($viewer)->get('/commands')->assertStatus(403);
+        $this->actingAs($viewer)->get('/users')->assertStatus(403);
     }
 
     public function test_ajax_dashboard_and_master_endpoints_work(): void

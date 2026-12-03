@@ -74,6 +74,10 @@
         if (row.is_resolved === true || row.is_resolved === '1' || row.is_resolved === 1) {
             return '<span class="text-muted">Selesai</span>';
         }
+        const canManage = window.edmmsCurrentRole === 'super_admin' || window.edmmsCurrentRole === 'admin';
+        if (!canManage) {
+            return '<span class="text-muted small">Read-only</span>';
+        }
         return `<button type="button" class="btn-clay-action btn-edit resolveAlertBtn" data-alert-id="${escapeHtml(row.id)}"><i class="bi bi-check2-circle"></i> Selesaikan</button>`;
     }
 
