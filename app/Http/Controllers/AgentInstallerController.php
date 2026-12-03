@@ -72,18 +72,33 @@ class AgentInstallerController extends Controller
 \$AgentUuid = '{$uuid}'
 \$ApiToken  = '{$token}'
 
+function Show-SimonProgress([int]\$Percent) {
+    \$Total = 20
+    \$Filled = [math]::Floor((\$Percent / 100) * \$Total)
+    \$Bar = ('#' * \$Filled) + ('-' * (\$Total - \$Filled))
+    Write-Host -NoNewline ("`r[{0}] {1,3}%" -f \$Bar, \$Percent) -ForegroundColor Cyan
+}
+
+Write-Host ''
+Write-Host '========================================' -ForegroundColor Cyan
+Write-Host '               SIMON-PC                 ' -ForegroundColor White
+Write-Host '========================================' -ForegroundColor Cyan
+Show-SimonProgress 10
+
 \$AgentDir = Join-Path \$env:LOCALAPPDATA 'SIMON-PC\\agent'
 New-Item -ItemType Directory -Force -Path \$AgentDir | Out-Null
 
 foreach (\$f in @('agent.py', 'popup_message.py', 'requirements.txt')) {
     Invoke-WebRequest -UseBasicParsing -Uri "\$ServerUrl/agent/download/\$f" -OutFile (Join-Path \$AgentDir \$f) | Out-Null
 }
+Show-SimonProgress 35
 
 \$PythonInfo = Get-Command python -ErrorAction SilentlyContinue
 if (-not \$PythonInfo) {
     \$PythonInfo = Get-Command py -ErrorAction SilentlyContinue
 }
 if (-not \$PythonInfo) {
+    Write-Host ''
     throw 'Python tidak ditemukan. Install Python 3 terlebih dahulu (winget install Python.Python.3.13).'
 }
 
@@ -96,9 +111,11 @@ if (-not \$PythonInfo) {
 \$ErrorActionPreference = 'Continue'
 & \$PythonExe -c "import importlib.util, sys; missing = [m for m in ('psutil','PIL','pyautogui') if importlib.util.find_spec(m) is None]; sys.exit(1 if missing else 0)" *>\$null
 if (\$LASTEXITCODE -ne 0) {
+    Show-SimonProgress 50
     & \$PythonExe -m pip install --quiet --disable-pip-version-check -r (Join-Path \$AgentDir 'requirements.txt') *>\$null
 }
 \$ErrorActionPreference = \$PrevEap
+Show-SimonProgress 65
 
 # Hentikan instance agent lama jika sudah berjalan
 Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object {
@@ -120,6 +137,7 @@ Set-Content -Path \$VbsPath -Value \$VbsContent -Encoding ASCII
 # Daftarkan auto-start di Windows Startup (Current User, tanpa hak Admin, 100% silent via wscript.exe)
 \$RegPath = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'
 Set-ItemProperty -Path \$RegPath -Name 'SIMON-PC-Agent' -Value ('wscript.exe "{0}"' -f \$VbsPath)
+Show-SimonProgress 80
 
 # Deteksi & kirim lokasi device secara diam-diam saat instalasi (via Windows Location Service)
 try {
@@ -148,11 +166,13 @@ try {
     }
 } catch {
 }
+Show-SimonProgress 95
 
 # Jalankan agent sekarang di background tanpa jendela CMD
 Start-Process -FilePath 'wscript.exe' -ArgumentList ('"{0}"' -f \$VbsPath) -WorkingDirectory \$AgentDir -WindowStyle Hidden
-
-Write-Host '[SIMON-PC] BERHASIL! Anda boleh menutup jendela PowerShell ini sekarang.' -ForegroundColor Green
+Show-SimonProgress 100
+Write-Host ''
+Write-Host '[SIMON-PC] BERHASIL! Anda boleh menutup jendela ini sekarang.' -ForegroundColor Green
 PS1;
 
         return response($script, 200, [
