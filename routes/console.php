@@ -13,5 +13,5 @@ Schedule::command('devices:check-offline')
     ->timezone('Asia/Jakarta');
 
 Schedule::command('screenshots:prune')
-    ->weeklyOn(0, '00:00')
+    ->dailyAt('00:00')
     ->timezone('Asia/Jakarta');

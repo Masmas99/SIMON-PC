@@ -59,7 +59,7 @@
 - **Silent Auto-Start, Auto-Update & Self-Uninstall** — File agent dilayani langsung dari server Laravel via 1 baris PowerShell (`irm ... | iex`), tertanam di Windows Startup tanpa jendela CMD (`launch_silent.vbs`), mendukung **Auto-Update Agent 1-Klik dari Dashboard** (serta auto-update otomatis saat versi server lebih baru dengan validasi `py_compile`), dan otomatis mencabut dirinya sendiri ketika device dihapus dari dashboard.
 - **Progressive Web App (PWA)** — Dapat di-install langsung sebagai aplikasi *standalone* di Android, iOS, Windows, dan macOS lengkap dengan ikon aplikasi, *App Shortcuts* (Dashboard, Devices, Map), cache aset statis, dan halaman offline Claymorphism.
 - **Hardware & Software Inventory Lengkap** — Deteksi otomatis CPU, RAM, Disk, GPU, Motherboard, BIOS, **Monitor**, **Printer**, **Public IP**, dan seluruh **Software Terinstal** (`winreg`, 100% silent), dilengkapi dropdown pencarian (*searchable select*).
-- **Alert Engine & Auto-Prune Mingguan** — Deteksi otomatis perangkat offline & lonjakan resource (dengan resolve permanen oleh admin), serta pembersihan otomatis file screenshot setiap **hari Minggu pukul 00:00 WIB (`Asia/Jakarta`)** agar penyimpanan server tetap hemat.
+- **Alert Engine & Auto-Prune Harian** — Deteksi otomatis perangkat offline & lonjakan resource (dengan resolve permanen oleh admin), serta pembersihan otomatis file screenshot setiap **hari pukul 00:00 WIB (`Asia/Jakarta`)** agar penyimpanan server tetap hemat dan ringan.
 - **Manajemen Master Data & RBAC** — Manajemen Devices (hostname custom tidak tertimpa OS), Employees, Divisions, Users (`Super Admin`, `Admin`, `Viewer`), Reports, dan Settings (registrasi publik dinonaktifkan + Open Graph logo siap share).
 
 ---
