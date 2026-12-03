@@ -404,18 +404,12 @@
             return;
         }
 
-        const deviceIpHtml = payload.deviceIp
-            ? `<div><strong>IP Komputer:</strong> ${escapeHtml(payload.deviceIp)}</div>`
-            : '';
-
         Swal.fire({
             icon: 'info',
             title: 'Perintah Koneksi Agent',
             html: `
                 <div class="text-start">
-                    ${deviceIpHtml}
-                    <div><strong>Server URL:</strong> ${escapeHtml(payload.serverUrl)}</div>
-                    <p class="mb-2 mt-2">Salin dan jalankan perintah ini di <strong>CMD</strong> atau <strong>PowerShell</strong> komputer target:</p>
+                    <p class="mb-2">Salin dan jalankan perintah ini di <strong>CMD</strong> atau <strong>PowerShell</strong> komputer target:</p>
                     <pre class="bg-light p-3 rounded text-break mb-0" style="white-space: pre-wrap; word-break: break-word;">${escapeHtml(payload.command)}</pre>
                     <div id="connectCopyFeedback" class="alert alert-success py-2 px-3 small fw-semibold mt-2 mb-0 d-none">
                         <i class="bi bi-check-circle-fill me-1"></i> Perintah berhasil disalin ke clipboard!
