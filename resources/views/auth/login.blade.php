@@ -143,10 +143,6 @@
             padding: 0;
         }
 
-        .mobile-wave-hero {
-            display: none;
-        }
-
         .brand-header {
             text-align: center;
             margin-bottom: 1.75rem;
@@ -348,36 +344,31 @@
             }
 
             .login-banner-pane {
-                display: none;
-            }
-
-            .mobile-wave-hero {
-                display: block;
+                display: flex;
                 width: 100%;
-                height: 205px;
+                border-radius: 0;
+                padding: 1.5rem 1.5rem 2.75rem;
                 flex-shrink: 0;
-                position: relative;
-                overflow: hidden;
-                background: linear-gradient(135deg, #c7d2fe 0%, #93c5fd 48%, #6366f1 100%);
             }
 
-            .mobile-wave-hero svg {
-                position: absolute;
-                inset: 0;
+            .login-banner-img {
                 width: 100%;
-                height: 100%;
-                object-fit: cover;
-                opacity: 0.55;
+                max-width: 190px;
+                border-radius: 20px;
+            }
+
+            .login-banner-caption {
+                display: none;
             }
 
             .login-form-pane {
                 flex: 1;
                 position: relative;
                 z-index: 2;
-                margin-top: -36px;
+                margin-top: -28px;
                 background: #ffffff;
                 border-radius: 34px 34px 0 0;
-                padding: 2rem 1.5rem 1.75rem;
+                padding: 1.85rem 1.5rem 1.5rem;
                 justify-content: flex-start;
             }
 
@@ -387,9 +378,9 @@
             }
 
             .brand-badge {
-                width: 60px;
-                height: 60px;
-                margin-bottom: 0.75rem;
+                width: 58px;
+                height: 58px;
+                margin-bottom: 0.7rem;
                 box-shadow: none;
                 border: 1px solid #e2e8f0;
                 background: #f8fafc;
@@ -402,7 +393,7 @@
 
             .login-footer {
                 margin-top: auto;
-                padding-top: 1.5rem;
+                padding-top: 1.25rem;
             }
         }
     </style>
@@ -411,22 +402,6 @@
 <body>
     <div class="login-page">
         <div class="login-shell">
-            <div class="mobile-wave-hero" aria-hidden="true">
-                <svg viewBox="0 0 400 220" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-                    <g fill="none" stroke="#ffffff" stroke-width="1.3">
-                        <ellipse cx="200" cy="-20" rx="120" ry="60" />
-                        <ellipse cx="200" cy="-20" rx="150" ry="80" />
-                        <ellipse cx="200" cy="-20" rx="180" ry="100" />
-                        <ellipse cx="200" cy="-20" rx="210" ry="120" />
-                        <ellipse cx="200" cy="-20" rx="240" ry="140" />
-                        <ellipse cx="200" cy="-20" rx="270" ry="160" />
-                        <ellipse cx="200" cy="-20" rx="300" ry="180" />
-                        <ellipse cx="200" cy="-20" rx="330" ry="200" />
-                        <ellipse cx="200" cy="-20" rx="360" ry="220" />
-                    </g>
-                </svg>
-            </div>
-
             <div class="login-banner-pane">
                 <img src="{{ asset('img/login.svg') }}" alt="Ilustrasi Login {{ config('edmms.short_name') }}" class="login-banner-img">
                 <p class="login-banner-caption">
