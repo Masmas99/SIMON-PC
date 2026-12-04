@@ -355,18 +355,19 @@
             .login-banner-pane {
                 display: flex;
                 width: 100%;
-                height: 215px;
+                height: 240px;
                 border-radius: 0;
-                padding: 0.5rem 1rem 1.75rem;
+                padding: 0.85rem 1rem 2.1rem;
                 flex-shrink: 0;
                 overflow: hidden;
             }
 
             .login-banner-img {
-                width: 265px;
-                max-width: 78%;
-                transform: scale(1.24);
-                transform-origin: center center;
+                width: 225px;
+                max-width: 66%;
+                height: 100%;
+                object-fit: contain;
+                transform: none;
                 border-radius: 0;
             }
 
@@ -437,9 +438,9 @@
             }
 
             .login-footer {
-                margin-top: auto;
-                padding-top: 0.65rem;
-                font-size: 0.75rem;
+                margin-top: 1.1rem;
+                padding-top: 0;
+                font-size: 0.76rem;
             }
         }
     </style>
