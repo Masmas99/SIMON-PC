@@ -110,9 +110,7 @@
             max-width: 480px;
             height: auto;
             display: block;
-            border-radius: 24px;
             object-fit: contain;
-            box-shadow: 0 18px 40px rgba(37, 99, 235, 0.1);
         }
 
         .login-banner-caption {
