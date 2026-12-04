@@ -55,16 +55,18 @@
                 ? `<button type="button" class="btn btn-sm btn-outline-danger btn-cancel-command" data-id="${escapeHtml(row.id)}" data-hostname="${escapeHtml(row.hostname)}" data-type="${escapeHtml(row.command_type)}" title="Batalkan perintah ini"><i class="bi bi-x-circle"></i> Batal</button>`
                 : '<span class="text-muted small">-</span>';
 
+            const wrapStyle = 'max-width: 220px; min-width: 110px; white-space: normal; word-break: break-word; overflow-wrap: anywhere; line-height: 1.4;';
+
             return `<tr>
                 <td>${escapeHtml(row.hostname)}</td>
-                <td>${escapeHtml(row.command_type)}</td>
-                <td>${escapeHtml(row.payload || '-')}</td>
-                <td>${renderStatusBadge(row.status)}</td>
-                <td>${escapeHtml(row.result_message || '-')}</td>
+                <td class="text-nowrap">${escapeHtml(row.command_type)}</td>
+                <td><div style="${wrapStyle}">${escapeHtml(row.payload || '-')}</div></td>
+                <td class="text-nowrap">${renderStatusBadge(row.status)}</td>
+                <td><div style="${wrapStyle}">${escapeHtml(row.result_message || '-')}</div></td>
                 <td>${escapeHtml(row.user_name || '-')}</td>
-                <td>${escapeHtml(row.created_at)}</td>
-                <td>${escapeHtml(row.executed_at || row.sent_at || '-')}</td>
-                <td>${actionHtml}</td>
+                <td class="text-nowrap">${escapeHtml(row.created_at)}</td>
+                <td class="text-nowrap">${escapeHtml(row.executed_at || row.sent_at || '-')}</td>
+                <td class="text-nowrap">${actionHtml}</td>
             </tr>`;
         }).join('');
 
