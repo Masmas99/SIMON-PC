@@ -87,26 +87,32 @@
             width: 100%;
             min-height: 100vh;
             display: grid;
-            grid-template-columns: 1.15fr 1fr;
+            grid-template-columns: 1.08fr 1fr;
+            background: #ffffff;
+            padding: 20px;
+            gap: 20px;
         }
 
         .login-banner-pane {
-            background: #fdfdfd;
-            padding: 3rem 3.5rem;
+            background: linear-gradient(155deg, #eef4ff 0%, #e0ecff 100%);
+            border-radius: 28px;
+            padding: 3rem 3rem;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
             text-align: center;
-            border-right: 1px solid rgba(226, 232, 240, 0.8);
+            overflow: hidden;
         }
 
         .login-banner-img {
-            width: 85%;
-            max-width: 520px;
+            width: 82%;
+            max-width: 480px;
             height: auto;
             display: block;
+            border-radius: 24px;
             object-fit: contain;
+            box-shadow: 0 18px 40px rgba(37, 99, 235, 0.1);
         }
 
         .login-banner-caption {
@@ -337,6 +343,8 @@
                 display: flex;
                 flex-direction: column;
                 min-height: 100vh;
+                padding: 0;
+                gap: 0;
             }
 
             .login-banner-pane {
