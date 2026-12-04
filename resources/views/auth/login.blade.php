@@ -329,30 +329,45 @@
         }
 
         @media (max-width: 899.98px) {
+            html,
+            body {
+                height: 100dvh;
+                overflow: hidden;
+            }
+
             .login-page {
                 background: #ffffff;
+                height: 100dvh;
+                min-height: 100dvh;
+                overflow: hidden;
             }
 
             .login-shell {
                 display: flex;
                 flex-direction: column;
-                min-height: 100vh;
+                height: 100dvh;
+                min-height: 100dvh;
                 padding: 0;
                 gap: 0;
+                overflow: hidden;
             }
 
             .login-banner-pane {
                 display: flex;
                 width: 100%;
+                height: 215px;
                 border-radius: 0;
-                padding: 1.5rem 1.5rem 2.75rem;
+                padding: 0.5rem 1rem 1.75rem;
                 flex-shrink: 0;
+                overflow: hidden;
             }
 
             .login-banner-img {
-                width: 100%;
-                max-width: 190px;
-                border-radius: 20px;
+                width: 265px;
+                max-width: 78%;
+                transform: scale(1.24);
+                transform-origin: center center;
+                border-radius: 0;
             }
 
             .login-banner-caption {
@@ -361,13 +376,15 @@
 
             .login-form-pane {
                 flex: 1;
+                min-height: 0;
                 position: relative;
                 z-index: 2;
-                margin-top: -28px;
+                margin-top: -26px;
                 background: #ffffff;
-                border-radius: 34px 34px 0 0;
-                padding: 1.85rem 1.5rem 1.5rem;
+                border-radius: 32px 32px 0 0;
+                padding: 1.25rem 1.35rem 0.85rem;
                 justify-content: flex-start;
+                overflow-y: auto;
             }
 
             .login-form-box {
@@ -375,23 +392,54 @@
                 padding: 0;
             }
 
+            .brand-header {
+                margin-bottom: 0.9rem;
+            }
+
             .brand-badge {
-                width: 58px;
-                height: 58px;
-                margin-bottom: 0.7rem;
+                width: 48px;
+                height: 48px;
+                padding: 8px;
+                border-radius: 14px;
+                margin-bottom: 0.4rem;
                 box-shadow: none;
                 border: 1px solid #e2e8f0;
                 background: #f8fafc;
             }
 
+            .brand-title {
+                font-size: 1.35rem;
+                margin-bottom: 0.1rem;
+            }
+
+            .brand-subtitle {
+                font-size: 0.8rem;
+            }
+
+            .form-label {
+                font-size: 0.72rem;
+                margin-bottom: 0.3rem;
+            }
+
+            .clay-input {
+                padding: 0.7rem 0.95rem 0.7rem 2.55rem;
+                font-size: 0.9rem;
+            }
+
+            .login-form-box .mb-3 {
+                margin-bottom: 0.7rem !important;
+            }
+
             .btn-clay-login {
                 border-radius: 999px;
-                padding: 0.92rem 1.25rem;
+                padding: 0.82rem 1.25rem;
+                font-size: 0.92rem;
             }
 
             .login-footer {
                 margin-top: auto;
-                padding-top: 1.25rem;
+                padding-top: 0.65rem;
+                font-size: 0.75rem;
             }
         }
     </style>
