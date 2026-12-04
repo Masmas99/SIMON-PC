@@ -106,21 +106,59 @@
             background: radial-gradient(circle at 35% 35%, rgba(79, 70, 229, 0.22), rgba(59, 130, 246, 0.05));
         }
 
-        .login-card {
+        .login-shell {
             position: relative;
             z-index: 1;
             width: 100%;
-            max-width: 440px;
+            max-width: 960px;
             background: var(--clay-white);
             border: 1px solid rgba(255, 255, 255, 0.9);
-            border-radius: 28px;
+            border-radius: 32px;
             box-shadow: var(--clay-shadow-card);
-            padding: 2.5rem 2.25rem 2.25rem;
+            display: grid;
+            grid-template-columns: 1.05fr 1fr;
+            overflow: hidden;
+        }
+
+        .login-banner-pane {
+            background: linear-gradient(145deg, #fdfdfd 0%, #f1f6ff 100%);
+            padding: 2.5rem 2.25rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            border-right: 1px solid rgba(226, 232, 240, 0.75);
+        }
+
+        .login-banner-img {
+            width: 100%;
+            max-width: 380px;
+            height: auto;
+            display: block;
+            border-radius: 22px;
+            object-fit: contain;
+        }
+
+        .login-banner-caption {
+            margin-top: 1.25rem;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--clay-text-muted);
+            max-width: 320px;
+            line-height: 1.5;
+        }
+
+        .login-form-pane {
+            padding: 2.5rem 2.5rem 2.25rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
         }
 
         .brand-header {
             text-align: center;
-            margin-bottom: 2rem;
+            margin-bottom: 1.75rem;
         }
 
         .brand-badge {
@@ -305,10 +343,35 @@
             text-align: center;
         }
 
+        @media (max-width: 899.98px) {
+            .login-shell {
+                grid-template-columns: 1fr;
+                max-width: 460px;
+                border-radius: 26px;
+            }
+
+            .login-banner-pane {
+                padding: 1.75rem 1.5rem 1.25rem;
+                border-right: none;
+                border-bottom: 1px solid rgba(226, 232, 240, 0.75);
+            }
+
+            .login-banner-img {
+                max-width: 210px;
+            }
+
+            .login-banner-caption {
+                display: none;
+            }
+
+            .login-form-pane {
+                padding: 2rem 1.75rem 1.85rem;
+            }
+        }
+
         @media (max-width: 480px) {
-            .login-card {
-                padding: 2rem 1.5rem 1.75rem;
-                border-radius: 22px;
+            .login-form-pane {
+                padding: 1.75rem 1.35rem 1.5rem;
             }
         }
     </style>
@@ -319,65 +382,74 @@
         <div class="orb orb-1"></div>
         <div class="orb orb-2"></div>
 
-        <div class="login-card">
-            <div class="brand-header">
-                <div class="brand-badge">
-                    <img src="{{ asset('img/simon-pc-logo.png') }}" alt="{{ config('edmms.short_name') }}">
-                </div>
-                <h1 class="brand-title">{{ config('edmms.short_name') }}</h1>
-                <p class="brand-subtitle">{{ config('edmms.app_name') }}</p>
+        <div class="login-shell">
+            <div class="login-banner-pane">
+                <img src="{{ asset('img/login.svg') }}" alt="Ilustrasi Login {{ config('edmms.short_name') }}" class="login-banner-img">
+                <p class="login-banner-caption">
+                    Pantau status, performa, lokasi, dan kendali seluruh perangkat PC secara realtime dalam satu dashboard.
+                </p>
             </div>
 
-            @if ($errors->any())
-                <div class="clay-alert" role="alert">
-                    <i class="bi bi-exclamation-triangle-fill fs-5"></i>
-                    <span>{{ $errors->first() }}</span>
-                </div>
-            @endif
-
-            <form method="POST" action="{{ route('login') }}" autocomplete="off">
-                @csrf
-
-                <div class="mb-3">
-                    <label for="username" class="form-label">Username</label>
-                    <div class="input-shell">
-                        <i class="bi bi-person input-icon"></i>
-                        <input type="text" class="clay-input" id="username" name="username"
-                            value="{{ old('username') }}" placeholder="Masukkan username" required autofocus>
+            <div class="login-form-pane">
+                <div class="brand-header">
+                    <div class="brand-badge">
+                        <img src="{{ asset('img/simon-pc-logo.png') }}" alt="{{ config('edmms.short_name') }}">
                     </div>
+                    <h1 class="brand-title">{{ config('edmms.short_name') }}</h1>
+                    <p class="brand-subtitle">{{ config('edmms.app_name') }}</p>
                 </div>
 
-                <div class="mb-3">
-                    <label for="password" class="form-label">Password</label>
-                    <div class="input-shell">
-                        <i class="bi bi-lock input-icon"></i>
-                        <input type="password" class="clay-input has-toggle" id="password" name="password"
-                            placeholder="••••••••" required>
-                        <button type="button" class="password-toggle-btn" id="togglePassword"
-                            aria-label="Toggle password visibility">
-                            <i class="bi bi-eye-slash" id="toggleIcon"></i>
-                        </button>
-                    </div>
-                </div>
-
-                <div class="d-flex align-items-center justify-content-between mb-3">
-                    <div class="form-check m-0">
-                        <input type="checkbox" class="form-check-input" id="remember" name="remember"
-                            {{ old('remember') ? 'checked' : '' }}>
-                        <label class="form-check-label" for="remember">Ingat selama 30 hari</label>
-                    </div>
-                </div>
-
-                @if (config('services.turnstile.site_key') && config('services.turnstile.secret_key'))
-                    <div class="d-flex justify-content-center mb-3">
-                        <div class="cf-turnstile" data-sitekey="{{ config('services.turnstile.site_key') }}" data-theme="light"></div>
+                @if ($errors->any())
+                    <div class="clay-alert" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+                        <span>{{ $errors->first() }}</span>
                     </div>
                 @endif
 
-                <button type="submit" class="btn-clay-login">
-                    <i class="bi bi-box-arrow-in-right"></i> Masuk ke Dashboard
-                </button>
-            </form>
+                <form method="POST" action="{{ route('login') }}" autocomplete="off">
+                    @csrf
+
+                    <div class="mb-3">
+                        <label for="username" class="form-label">Username</label>
+                        <div class="input-shell">
+                            <i class="bi bi-person input-icon"></i>
+                            <input type="text" class="clay-input" id="username" name="username"
+                                value="{{ old('username') }}" placeholder="Masukkan username" required autofocus>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="password" class="form-label">Password</label>
+                        <div class="input-shell">
+                            <i class="bi bi-lock input-icon"></i>
+                            <input type="password" class="clay-input has-toggle" id="password" name="password"
+                                placeholder="••••••••" required>
+                            <button type="button" class="password-toggle-btn" id="togglePassword"
+                                aria-label="Toggle password visibility">
+                                <i class="bi bi-eye-slash" id="toggleIcon"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <div class="form-check m-0">
+                            <input type="checkbox" class="form-check-input" id="remember" name="remember"
+                                {{ old('remember') ? 'checked' : '' }}>
+                            <label class="form-check-label" for="remember">Ingat selama 30 hari</label>
+                        </div>
+                    </div>
+
+                    @if (config('services.turnstile.site_key') && config('services.turnstile.secret_key'))
+                        <div class="d-flex justify-content-center mb-3">
+                            <div class="cf-turnstile" data-sitekey="{{ config('services.turnstile.site_key') }}" data-theme="light"></div>
+                        </div>
+                    @endif
+
+                    <button type="submit" class="btn-clay-login">
+                        <i class="bi bi-box-arrow-in-right"></i> Masuk ke Dashboard
+                    </button>
+                </form>
+            </div>
         </div>
 
         <div class="login-footer">
