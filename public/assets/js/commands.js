@@ -55,15 +55,13 @@
                 ? `<button type="button" class="btn btn-sm btn-outline-danger btn-cancel-command" data-id="${escapeHtml(row.id)}" data-hostname="${escapeHtml(row.hostname)}" data-type="${escapeHtml(row.command_type)}" title="Batalkan perintah ini"><i class="bi bi-x-circle"></i> Batal</button>`
                 : '<span class="text-muted small">-</span>';
 
-            const wrapStyle = 'max-width: 220px; min-width: 110px; white-space: normal; word-break: break-word; overflow-wrap: anywhere; line-height: 1.4;';
-
             return `<tr>
-                <td>${escapeHtml(row.hostname)}</td>
+                <td class="text-nowrap">${escapeHtml(row.hostname)}</td>
                 <td class="text-nowrap">${escapeHtml(row.command_type)}</td>
-                <td><div style="${wrapStyle}">${escapeHtml(row.payload || '-')}</div></td>
+                <td>${renderTruncatedCell(row.payload, 'Detail Payload')}</td>
                 <td class="text-nowrap">${renderStatusBadge(row.status)}</td>
-                <td><div style="${wrapStyle}">${escapeHtml(row.result_message || '-')}</div></td>
-                <td>${escapeHtml(row.user_name || '-')}</td>
+                <td>${renderTruncatedCell(row.result_message, 'Detail Hasil')}</td>
+                <td class="text-nowrap">${escapeHtml(row.user_name || '-')}</td>
                 <td class="text-nowrap">${escapeHtml(row.created_at)}</td>
                 <td class="text-nowrap">${escapeHtml(row.executed_at || row.sent_at || '-')}</td>
                 <td class="text-nowrap">${actionHtml}</td>
@@ -74,6 +72,27 @@
         pageInfo.textContent = `Menampilkan ${startIndex + 1}-${endIndex} dari ${rows.length} perintah (Halaman ${page + 1} dari ${totalPages})`;
         prevBtn.disabled = page === 0;
         nextBtn.disabled = page >= totalPages - 1;
+    }
+
+    function renderTruncatedCell(value, modalTitle) {
+        const text = String(value ?? '').trim();
+        if (!text) {
+            return '-';
+        }
+
+        const isLong = text.length > 28;
+        const preview = isLong ? `${text.slice(0, 28)}…` : text;
+        if (!isLong) {
+            return `<span class="text-nowrap">${escapeHtml(preview)}</span>`;
+        }
+
+        return `
+            <div class="d-inline-flex align-items-center gap-1" style="max-width: 190px;">
+                <span class="text-truncate" style="max-width: 135px;" title="${escapeHtml(text)}">${escapeHtml(preview)}</span>
+                <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold btn-view-cmd-text"
+                    data-title="${escapeHtml(modalTitle)}" data-text="${escapeHtml(text)}">Lihat</button>
+            </div>
+        `;
     }
 
     function updateCancelAllButton(pendingCount) {
@@ -293,6 +312,18 @@
         const tbody = document.querySelector('#commandsTable tbody');
         if (tbody) {
             tbody.addEventListener('click', function (event) {
+                const viewBtn = event.target.closest('.btn-view-cmd-text');
+                if (viewBtn) {
+                    const title = viewBtn.getAttribute('data-title') || 'Detail';
+                    const text = viewBtn.getAttribute('data-text') || '-';
+                    Swal.fire({
+                        title: title,
+                        html: `<div class="text-start bg-light p-3 rounded" style="max-height: 300px; overflow-y: auto; white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere; font-size: 0.9rem;">${escapeHtml(text)}</div>`,
+                        confirmButtonText: 'Tutup',
+                    });
+                    return;
+                }
+
                 const btn = event.target.closest('.btn-cancel-command');
                 if (!btn) return;
 
