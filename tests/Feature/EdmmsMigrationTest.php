@@ -21,6 +21,8 @@ class EdmmsMigrationTest extends TestCase
         $this->get('/')->assertRedirect('/login');
         $this->get('/login')->assertOk()->assertSee('SIMON-PC');
         $this->get('/dashboard')->assertRedirect('/login');
+        $this->get('/forgot-password')->assertStatus(404)->assertSee('Halaman Tidak Ditemukan');
+        $this->get('/reset-password/dummy-token')->assertStatus(404);
     }
 
     public function test_super_admin_can_access_all_edmms_pages(): void
