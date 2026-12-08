@@ -88,7 +88,7 @@ class MonitoringAjaxController extends Controller
                 FROM device_screenshots ds
             ) latest_screenshot ON latest_screenshot.device_id = d.id AND latest_screenshot.rn = 1
             WHERE d.is_active = 1
-            ORDER BY d.status DESC, latest.recorded_at DESC
+            ORDER BY CASE WHEN d.status = 'online' THEN 0 ELSE 1 END ASC, latest.recorded_at DESC, d.hostname ASC
             LIMIT 200
         ");
 

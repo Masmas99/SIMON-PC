@@ -57,7 +57,7 @@
         if (status === 'online') {
             return '<span class="badge bg-success">Online</span>';
         }
-        return '<span class="badge bg-secondary">Offline</span>';
+        return '<span class="badge bg-danger">Offline</span>';
     }
 
     function renderBatteryHtml(batteryText) {
@@ -110,18 +110,31 @@
 
         emptyState.classList.add('d-none');
 
-        cardsContainer.innerHTML = rows.map((row) => {
+        const sortedRows = [...rows].sort((a, b) => {
+            const aRank = String(a.status || '').toLowerCase() === 'online' ? 0 : 1;
+            const bRank = String(b.status || '').toLowerCase() === 'online' ? 0 : 1;
+            return aRank - bRank;
+        });
+
+        cardsContainer.innerHTML = sortedRows.map((row) => {
+            const isOnline = String(row.status || '').toLowerCase() === 'online';
+            const statusClass = isOnline ? 'is-online' : 'is-offline';
+            const statusLabel = isOnline ? 'Online' : 'Offline';
             const screenshotUrl = row.screenshot_path ? getScreenshotUrl(row.screenshot_path) : '';
             const previewContent = screenshotUrl
                 ? `<img src="${escapeHtml(screenshotUrl)}" alt="${escapeHtml(row.hostname || 'Device')}" class="monitor-device-thumb" loading="lazy">`
                 : '<div class="monitor-device-thumb placeholder">No Image</div>';
 
             return `
-                <div class="monitor-device-card">
+                <div class="monitor-device-card ${statusClass}">
                     <div class="monitor-device-banner">${previewContent}</div>
                     <div class="monitor-device-body text-center">
-                        <div class="monitor-device-title mb-3">${escapeHtml(row.hostname || 'Unknown')}</div>
+                        <div class="monitor-device-title mb-2">${escapeHtml(row.hostname || 'Unknown')}</div>
                         <button type="button" class="btn btn-sm btn-primary btn-device-detail w-100" data-id="${escapeHtml(row.id)}" data-hostname="${escapeHtml(row.hostname)}" data-ip="${escapeHtml(row.ip_address || '-') }" data-status="${escapeHtml(row.status || '-') }" data-cpu="${escapeHtml(formatNumber(row.cpu_usage, '%'))}" data-ram="${escapeHtml(formatNumber(row.ram_usage, '%'))}" data-battery="${escapeHtml(formatNumber(row.battery_percent, '%'))}">View Detail</button>
+                        <div class="monitor-device-status-note ${statusClass}">
+                            <span class="monitor-status-dot"></span>
+                            <span>${statusLabel}</span>
+                        </div>
                     </div>
                 </div>`;
         }).join('');

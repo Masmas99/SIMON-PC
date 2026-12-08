@@ -428,6 +428,75 @@
     font-weight: 700;
 }
 
+.monitor-device-status-note {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    margin-top: 0.65rem;
+    padding: 0.24rem 0.7rem;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+}
+
+.monitor-device-status-note.is-online {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.monitor-device-status-note.is-offline {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.monitor-status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+}
+
+.monitor-device-status-note.is-online .monitor-status-dot,
+.monitor-legend-dot.is-online {
+    background: #16a34a;
+    box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.18);
+}
+
+.monitor-device-status-note.is-offline .monitor-status-dot,
+.monitor-legend-dot.is-offline {
+    background: #dc2626;
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.16);
+}
+
+.monitor-status-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+    margin-top: 1.15rem;
+    padding-top: 0.85rem;
+    border-top: 1px solid rgba(148, 163, 184, 0.22);
+    font-size: 0.78rem;
+    color: #64748b;
+}
+
+.monitor-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-weight: 600;
+}
+
+.monitor-legend-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    display: inline-block;
+}
+
 @media (max-width: 767.98px) {
     .monitor-device-info {
         grid-template-columns: 1fr;
