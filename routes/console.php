@@ -15,3 +15,7 @@ Schedule::command('devices:check-offline')
 Schedule::command('screenshots:prune')
     ->dailyAt('00:00')
     ->timezone('Asia/Jakarta');
+
+Schedule::command('monitoring:prune', ['--days' => 7])
+    ->dailyAt('00:00')
+    ->timezone('Asia/Jakarta');

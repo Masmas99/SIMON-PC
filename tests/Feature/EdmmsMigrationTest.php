@@ -130,7 +130,7 @@ class EdmmsMigrationTest extends TestCase
             ])
             ->assertOk()
             ->assertJson(['success' => true])
-            ->assertJsonPath('data.latest_agent_version', '1.4.0');
+            ->assertJsonPath('data.latest_agent_version', '1.4.1');
 
         $device = \App\Models\Device::where('agent_uuid', $uuid)->firstOrFail();
         $this->assertSame('gps', $device->location_source);
@@ -222,8 +222,11 @@ class EdmmsMigrationTest extends TestCase
         // Verify agent manifest returns SHA-256 hashes
         $this->getJson('/agent/manifest')
             ->assertOk()
-            ->assertJsonPath('version', '1.4.0')
+            ->assertJsonPath('version', '1.4.1')
             ->assertJsonStructure(['files' => ['agent.py', 'popup_message.py', 'requirements.txt']]);
+
+        // Verify monitoring:prune command runs cleanly
+        $this->artisan('monitoring:prune', ['--days' => 7])->assertExitCode(0);
 
         // Soft-delete device and verify 410 self_uninstall signal
         \App\Models\Device::where('agent_uuid', $uuid)->update(['is_active' => false]);
