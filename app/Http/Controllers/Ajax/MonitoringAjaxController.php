@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\Device;
 use App\Models\DeviceScreenshot;
+use App\Services\AlertService;
 use App\Services\GeoLocationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -16,7 +17,12 @@ class MonitoringAjaxController extends Controller
 {
     public function handle(Request $request): JsonResponse
     {
-        return match ((string) $request->query('action', '')) {
+        $action = (string) $request->query('action', '');
+        if (in_array($action, ['summary', 'devices', 'device_list', 'map'], true)) {
+            AlertService::syncOfflineStatusesIfDue();
+        }
+
+        return match ($action) {
             'summary' => $this->summary(),
             'devices' => $this->devices(),
             'trend' => $this->trend(),

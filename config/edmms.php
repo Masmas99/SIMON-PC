@@ -18,7 +18,7 @@ return [
     ],
 
     'thresholds' => [
-        'offline_seconds' => (int) env('EDMMS_OFFLINE_THRESHOLD_SECONDS', 60),
+        'offline_seconds' => (int) env('EDMMS_OFFLINE_THRESHOLD_SECONDS', 20),
         'cpu_high' => (float) env('EDMMS_THRESHOLD_CPU_HIGH', 90),
         'ram_high' => (float) env('EDMMS_THRESHOLD_RAM_HIGH', 90),
         'disk_full' => (float) env('EDMMS_THRESHOLD_DISK_FULL', 90),

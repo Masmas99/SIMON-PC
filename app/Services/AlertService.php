@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\ActivityLog;
 use App\Models\Alert;
 use App\Models\Device;
+use Illuminate\Support\Facades\Cache;
 
 class AlertService
 {
@@ -60,9 +61,16 @@ class AlertService
             ]);
     }
 
+    public static function syncOfflineStatusesIfDue(int $cooldownSeconds = 5): void
+    {
+        if (Cache::add('simon_offline_sync_lock', 1, $cooldownSeconds)) {
+            self::processOfflineAlerts();
+        }
+    }
+
     public static function processOfflineAlerts(): int
     {
-        $thresholdSeconds = (int) config('edmms.thresholds.offline_seconds', 60);
+        $thresholdSeconds = (int) config('edmms.thresholds.offline_seconds', 20);
         $cutoff = now()->subSeconds($thresholdSeconds);
 
         $staleDevices = Device::where('is_active', true)

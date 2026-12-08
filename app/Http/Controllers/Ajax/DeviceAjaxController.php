@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Ajax;
 use App\Http\Controllers\Controller;
 use App\Models\Device;
 use App\Models\Employee;
+use App\Services\AlertService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -27,6 +28,8 @@ class DeviceAjaxController extends Controller
 
     private function list(Request $request): JsonResponse
     {
+        AlertService::syncOfflineStatusesIfDue();
+
         $query = DB::table('devices as d')
             ->leftJoin('employees as e', 'e.id', '=', 'd.employee_id')
             ->where('d.is_active', 1)

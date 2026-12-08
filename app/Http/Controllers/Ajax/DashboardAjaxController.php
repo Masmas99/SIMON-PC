@@ -12,7 +12,7 @@ class DashboardAjaxController extends Controller
 {
     public function handle(Request $request): JsonResponse
     {
-        AlertService::processOfflineAlerts();
+        AlertService::syncOfflineStatusesIfDue();
 
         return match ((string) $request->query('action', '')) {
             'stats' => $this->stats(),
