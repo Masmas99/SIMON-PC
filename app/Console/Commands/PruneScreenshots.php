@@ -17,7 +17,7 @@ class PruneScreenshots extends Command
     public function handle(): int
     {
         $dryRun = (bool) $this->option('dry-run');
-        $uploadDir = (string) config('edmms.screenshots.path', storage_path('app/private/screenshots'));
+        $uploadDir = (string) config('simonpc.screenshots.path', storage_path('app/private/screenshots'));
         $legacyDir = public_path('assets/uploads/screenshots');
         $allowedExt = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
 

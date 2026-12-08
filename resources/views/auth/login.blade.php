@@ -4,26 +4,26 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login - {{ config('edmms.short_name') }}</title>
-    <meta name="description" content="{{ config('edmms.app_name') }}">
+    <title>Login - {{ config('simonpc.short_name') }}</title>
+    <meta name="description" content="{{ config('simonpc.app_name') }}">
     <meta property="og:type" content="website">
-    <meta property="og:site_name" content="{{ config('edmms.short_name') }}">
+    <meta property="og:site_name" content="{{ config('simonpc.short_name') }}">
     <meta property="og:url" content="https://mashudicloud.me/">
-    <meta property="og:title" content="{{ config('edmms.short_name') }} - {{ config('edmms.app_name') }}">
-    <meta property="og:description" content="{{ config('edmms.app_name') }}">
+    <meta property="og:title" content="{{ config('simonpc.short_name') }} - {{ config('simonpc.app_name') }}">
+    <meta property="og:description" content="{{ config('simonpc.app_name') }}">
     <meta property="og:image" content="https://mashudicloud.me/img/og-logo.png">
     <meta property="og:image:type" content="image/png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="{{ config('edmms.short_name') }} - {{ config('edmms.app_name') }}">
-    <meta name="twitter:description" content="{{ config('edmms.app_name') }}">
+    <meta name="twitter:title" content="{{ config('simonpc.short_name') }} - {{ config('simonpc.app_name') }}">
+    <meta name="twitter:description" content="{{ config('simonpc.app_name') }}">
     <meta name="twitter:image" content="https://mashudicloud.me/img/og-logo.png">
     <meta name="theme-color" content="#2563eb">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <meta name="apple-mobile-web-app-title" content="{{ config('edmms.short_name') }}">
+    <meta name="apple-mobile-web-app-title" content="{{ config('simonpc.short_name') }}">
     <link rel="manifest" href="{{ asset('manifest.json') }}">
     <link rel="apple-touch-icon" href="{{ asset('img/pwa-192.png') }}">
     <link rel="icon" type="image/png" href="{{ asset('img/simon-pc-logo.png') }}">
@@ -450,7 +450,7 @@
     <div class="login-page">
         <div class="login-shell">
             <div class="login-banner-pane">
-                <img src="{{ asset('img/login.svg') }}" alt="Ilustrasi Login {{ config('edmms.short_name') }}" class="login-banner-img">
+                <img src="{{ asset('img/login.svg') }}" alt="Ilustrasi Login {{ config('simonpc.short_name') }}" class="login-banner-img">
                 <p class="login-banner-caption">
                     Pantau status, performa, lokasi, dan kendali seluruh perangkat PC secara realtime dalam satu dashboard.
                 </p>
@@ -460,10 +460,10 @@
                 <div class="login-form-box">
                     <div class="brand-header">
                         <div class="brand-badge">
-                            <img src="{{ asset('img/simon-pc-logo.png') }}" alt="{{ config('edmms.short_name') }}">
+                            <img src="{{ asset('img/simon-pc-logo.png') }}" alt="{{ config('simonpc.short_name') }}">
                         </div>
-                        <h1 class="brand-title">{{ config('edmms.short_name') }}</h1>
-                        <p class="brand-subtitle">{{ config('edmms.app_name') }}</p>
+                        <h1 class="brand-title">{{ config('simonpc.short_name') }}</h1>
+                        <p class="brand-subtitle">{{ config('simonpc.app_name') }}</p>
                     </div>
 
                     @if ($errors->any())
@@ -490,7 +490,7 @@
                             <div class="input-shell">
                                 <i class="bi bi-lock input-icon"></i>
                                 <input type="password" class="clay-input has-toggle" id="password" name="password"
-                                    placeholder="••••••••" required>
+                                    placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢" required>
                                 <button type="button" class="password-toggle-btn" id="togglePassword"
                                     aria-label="Toggle password visibility">
                                     <i class="bi bi-eye-slash" id="toggleIcon"></i>
@@ -519,7 +519,7 @@
                 </div>
 
                 <div class="login-footer">
-                    &copy; {{ date('Y') }} {{ config('edmms.short_name') }} &middot; {{ config('edmms.app_name') }}
+                    &copy; {{ date('Y') }} {{ config('simonpc.short_name') }} &middot; {{ config('simonpc.app_name') }}
                 </div>
             </div>
         </div>

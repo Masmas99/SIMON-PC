@@ -11,7 +11,7 @@ class VerifyAgentMasterKey
     public function handle(Request $request, Closure $next): Response
     {
         $sentKey = trim((string) $request->header('X-API-KEY', ''));
-        $masterKey = trim((string) config('edmms.agent_master_key', ''));
+        $masterKey = trim((string) config('simonpc.agent_master_key', ''));
 
         if ($sentKey === '' || $masterKey === '' || ! hash_equals($masterKey, $sentKey)) {
             return response()->json([

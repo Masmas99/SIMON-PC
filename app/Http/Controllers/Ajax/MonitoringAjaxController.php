@@ -207,7 +207,7 @@ class MonitoringAjaxController extends Controller
             return null;
         }
 
-        $privatePath = rtrim((string) config('edmms.screenshots.path', storage_path('app/private/screenshots')), '/\\')
+        $privatePath = rtrim((string) config('simonpc.screenshots.path', storage_path('app/private/screenshots')), '/\\')
             . DIRECTORY_SEPARATOR . $filename;
         if (is_file($privatePath)) {
             return $privatePath;

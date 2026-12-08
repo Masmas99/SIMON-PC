@@ -103,7 +103,7 @@ class EdmmsMigrationTest extends TestCase
 
     public function test_restful_agent_api_flow(): void
     {
-        $key = (string) config('edmms.agent_master_key');
+        $key = (string) config('simonpc.agent_master_key');
 
         $this->postJson('/api/agent/register', ['hostname' => 'PC-TEST'])
             ->assertStatus(401);
@@ -308,7 +308,7 @@ class EdmmsMigrationTest extends TestCase
             ->assertStatus(422);
 
         // 7. Invalid agent_uuid rejected on /api/agent/register
-        $key = (string) config('edmms.agent_master_key');
+        $key = (string) config('simonpc.agent_master_key');
         $this->withHeader('X-API-KEY', $key)
             ->postJson('/api/agent/register', [
                 'agent_uuid' => 'not-a-valid-uuid',

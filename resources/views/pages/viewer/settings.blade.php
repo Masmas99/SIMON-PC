@@ -44,7 +44,7 @@
                         <div class="activity-icon"><i class="bi bi-info-circle"></i></div>
                         <div class="activity-details">
                             <div class="activity-time">Versi Aplikasi</div>
-                            <div class="activity-text">{{ config('edmms.short_name') }} v{{ config('edmms.version') }}</div>
+                            <div class="activity-text">{{ config('simonpc.short_name') }} v{{ config('simonpc.version') }}</div>
                         </div>
                     </li>
                 </ul>

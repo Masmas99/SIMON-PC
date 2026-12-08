@@ -70,7 +70,7 @@ class AlertService
 
     public static function processOfflineAlerts(): int
     {
-        $thresholdSeconds = (int) config('edmms.thresholds.offline_seconds', 20);
+        $thresholdSeconds = (int) config('simonpc.thresholds.offline_seconds', 20);
         $cutoff = now()->subSeconds($thresholdSeconds);
 
         $staleDevices = Device::where('is_active', true)
@@ -104,11 +104,11 @@ class AlertService
 
     public static function evaluateMetricAlerts(int $deviceId, array $metrics): void
     {
-        $cpuThreshold = (float) config('edmms.thresholds.cpu_high', 90);
-        $ramThreshold = (float) config('edmms.thresholds.ram_high', 90);
-        $diskThreshold = (float) config('edmms.thresholds.disk_full', 90);
-        $tempThreshold = (float) config('edmms.thresholds.temperature_high', 75);
-        $inetThreshold = (float) config('edmms.thresholds.internet_speed_low', 1);
+        $cpuThreshold = (float) config('simonpc.thresholds.cpu_high', 90);
+        $ramThreshold = (float) config('simonpc.thresholds.ram_high', 90);
+        $diskThreshold = (float) config('simonpc.thresholds.disk_full', 90);
+        $tempThreshold = (float) config('simonpc.thresholds.temperature_high', 75);
+        $inetThreshold = (float) config('simonpc.thresholds.internet_speed_low', 1);
 
         if (isset($metrics['cpu_usage']) && is_numeric($metrics['cpu_usage'])) {
             $value = (float) $metrics['cpu_usage'];
@@ -140,7 +140,7 @@ class AlertService
         if (isset($metrics['temperature_c']) && is_numeric($metrics['temperature_c'])) {
             $value = (float) $metrics['temperature_c'];
             if ($value > $tempThreshold) {
-                self::upsertActiveAlert($deviceId, 'temperature_high', "Temperature tinggi: {$value}°C.", 'critical');
+                self::upsertActiveAlert($deviceId, 'temperature_high', "Temperature tinggi: {$value}Â°C.", 'critical');
             } else {
                 self::resolveAlertsByType($deviceId, ['temperature_high']);
             }

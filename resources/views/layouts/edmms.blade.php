@@ -14,26 +14,26 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{{ $pageTitle }} - {{ config('edmms.short_name') }}</title>
-    <meta name="description" content="{{ config('edmms.app_name') }}">
+    <title>{{ $pageTitle }} - {{ config('simonpc.short_name') }}</title>
+    <meta name="description" content="{{ config('simonpc.app_name') }}">
     <meta property="og:type" content="website">
-    <meta property="og:site_name" content="{{ config('edmms.short_name') }}">
+    <meta property="og:site_name" content="{{ config('simonpc.short_name') }}">
     <meta property="og:url" content="https://mashudicloud.me/">
-    <meta property="og:title" content="{{ $pageTitle }} - {{ config('edmms.short_name') }}">
-    <meta property="og:description" content="{{ config('edmms.app_name') }}">
+    <meta property="og:title" content="{{ $pageTitle }} - {{ config('simonpc.short_name') }}">
+    <meta property="og:description" content="{{ config('simonpc.app_name') }}">
     <meta property="og:image" content="https://mashudicloud.me/img/og-logo.png">
     <meta property="og:image:type" content="image/png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="{{ $pageTitle }} - {{ config('edmms.short_name') }}">
-    <meta name="twitter:description" content="{{ config('edmms.app_name') }}">
+    <meta name="twitter:title" content="{{ $pageTitle }} - {{ config('simonpc.short_name') }}">
+    <meta name="twitter:description" content="{{ config('simonpc.app_name') }}">
     <meta name="twitter:image" content="https://mashudicloud.me/img/og-logo.png">
     <meta name="theme-color" content="#2563eb">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <meta name="apple-mobile-web-app-title" content="{{ config('edmms.short_name') }}">
+    <meta name="apple-mobile-web-app-title" content="{{ config('simonpc.short_name') }}">
     <link rel="manifest" href="{{ asset('manifest.json') }}">
     <link rel="apple-touch-icon" href="{{ asset('img/pwa-192.png') }}">
     <link rel="icon" type="image/png" href="{{ asset('img/simon-pc-logo.png') }}">
@@ -54,9 +54,9 @@
     <div class="app-wrapper">
         <aside class="sidebar-dark" id="sidebar">
             <div class="sidebar-brand">
-                <img src="{{ asset('img/simon-pc-logo.png') }}" alt="{{ config('edmms.short_name') }}"
+                <img src="{{ asset('img/simon-pc-logo.png') }}" alt="{{ config('simonpc.short_name') }}"
                     style="width: 42px; height: 42px; flex-shrink: 0; object-fit: contain; background: #ffffff; border-radius: 14px; padding: 4px; box-shadow: 4px 4px 10px rgba(166, 180, 200, 0.3), -4px -4px 10px #ffffff;">
-                <span class="brand-text">{{ config('edmms.short_name') }}</span>
+                <span class="brand-text">{{ config('simonpc.short_name') }}</span>
             </div>
 
             <nav class="sidebar-nav">
@@ -228,8 +228,8 @@
 
             <footer class="app-footer">
                 <div class="d-flex justify-content-between flex-wrap">
-                    <span>&copy; {{ date('Y') }} {{ config('edmms.app_name') }}. All rights reserved.</span>
-                    <span>Version {{ config('edmms.version') }}</span>
+                    <span>&copy; {{ date('Y') }} {{ config('simonpc.app_name') }}. All rights reserved.</span>
+                    <span>Version {{ config('simonpc.version') }}</span>
                 </div>
             </footer>
         </div>
@@ -247,14 +247,14 @@
         window.edmmsBaseUrl = '{{ rtrim(url('/'), '/') }}';
         window.edmmsServerUrl = window.edmmsBaseUrl;
         window.edmmsCurrentRole = '{{ $currentRole }}';
-        window.agentPythonExe = @json(config('edmms.agent.python_exe'));
-        window.agentScriptPath = @json(config('edmms.agent.script_path'));
+        window.agentPythonExe = @json(config('simonpc.agent.python_exe'));
+        window.agentScriptPath = @json(config('simonpc.agent.script_path'));
     </script>
-    <script src="{{ asset('assets/js/app.js') }}?v={{ config('edmms.version') }}"></script>
-    <script src="{{ asset('assets/js/pwa.js') }}?v={{ config('edmms.version') }}"></script>
+    <script src="{{ asset('assets/js/app.js') }}?v={{ config('simonpc.version') }}"></script>
+    <script src="{{ asset('assets/js/pwa.js') }}?v={{ config('simonpc.version') }}"></script>
 
     @foreach ($extraScripts as $script)
-        <script src="{{ asset(ltrim($script, '/')) }}?v={{ config('edmms.version') }}"></script>
+        <script src="{{ asset(ltrim($script, '/')) }}?v={{ config('simonpc.version') }}"></script>
     @endforeach
 
     @stack('scripts')

@@ -82,7 +82,7 @@ class AgentInstallerController extends Controller
             abort(403, 'Kredensial device tidak valid.');
         }
 
-        $masterKey = trim((string) config('edmms.agent_master_key', ''));
+        $masterKey = trim((string) config('simonpc.agent_master_key', ''));
         if ($masterKey === '') {
             abort(500, 'EDMMS_AGENT_MASTER_KEY belum dikonfigurasi di server.');
         }

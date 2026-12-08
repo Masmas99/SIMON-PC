@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@yield('code') - @yield('title') | {{ config('edmms.short_name', 'SIMON-PC') }}</title>
+    <title>@yield('code') - @yield('title') | {{ config('simonpc.short_name', 'SIMON-PC') }}</title>
     <link rel="icon" type="image/png" href="{{ asset('img/simon-pc-logo.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -150,7 +150,7 @@
 <body>
     <div class="error-card">
         <div class="error-brand">
-            <img src="{{ asset('img/simon-pc-logo.png') }}" alt="{{ config('edmms.short_name', 'SIMON-PC') }}">
+            <img src="{{ asset('img/simon-pc-logo.png') }}" alt="{{ config('simonpc.short_name', 'SIMON-PC') }}">
         </div>
 
         <div class="error-code">@yield('code')</div>
@@ -178,7 +178,7 @@
         </div>
 
         <div class="error-footer">
-            &copy; {{ date('Y') }} {{ config('edmms.short_name', 'SIMON-PC') }} &middot; {{ config('edmms.app_name', 'Sistem Informasi Monitoring PC') }}
+            &copy; {{ date('Y') }} {{ config('simonpc.short_name', 'SIMON-PC') }} &middot; {{ config('simonpc.app_name', 'Sistem Informasi Monitoring PC') }}
         </div>
     </div>
 </body>

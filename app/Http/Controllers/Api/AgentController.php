@@ -283,7 +283,7 @@ class AgentController extends Controller
             return $this->fail('Screenshot tidak ditemukan.', 400);
         }
 
-        $maxSize = (int) config('edmms.screenshots.max_size', 5 * 1024 * 1024);
+        $maxSize = (int) config('simonpc.screenshots.max_size', 5 * 1024 * 1024);
         if (strlen($base64) > (int) ceil($maxSize * 1.4)) {
             return $this->fail('Ukuran payload screenshot melebihi batas maksimal (5 MB).', 413);
         }
@@ -307,7 +307,7 @@ class AgentController extends Controller
             return $this->fail('Data screenshot tidak valid atau melebihi batas ukuran.', 400);
         }
 
-        $uploadDir = (string) config('edmms.screenshots.path');
+        $uploadDir = (string) config('simonpc.screenshots.path');
         if (! is_dir($uploadDir) && ! mkdir($uploadDir, 0755, true) && ! is_dir($uploadDir)) {
             return $this->fail('Folder screenshot gagal dibuat.', 500);
         }
@@ -319,7 +319,7 @@ class AgentController extends Controller
             return $this->fail('Gagal menyimpan file screenshot.', 500);
         }
 
-        $relativePath = trim((string) config('edmms.screenshots.relative_dir'), '/').'/'.$filename;
+        $relativePath = trim((string) config('simonpc.screenshots.relative_dir'), '/').'/'.$filename;
 
         $screenshot = DeviceScreenshot::create([
             'device_id' => $device->id,

@@ -89,8 +89,8 @@ class AuthenticatedSessionController extends Controller
             }
 
             $attempts = $user->failed_attempts + 1;
-            $maxAttempts = (int) config('edmms.auth.max_login_attempts', 5);
-            $lockMinutes = (int) config('edmms.auth.lockout_minutes', 15);
+            $maxAttempts = (int) config('simonpc.auth.max_login_attempts', 5);
+            $lockMinutes = (int) config('simonpc.auth.lockout_minutes', 15);
 
             $user->failed_attempts = $attempts;
             if ($attempts >= $maxAttempts) {
