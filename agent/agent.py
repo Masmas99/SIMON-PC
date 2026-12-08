@@ -60,7 +60,7 @@ except ImportError:
 
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-AGENT_VERSION = "1.4.6"
+AGENT_VERSION = "1.4.7"
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0) if platform.system() == "Windows" else 0
 
 logging.basicConfig(
@@ -683,7 +683,7 @@ class EDMMSAgent:
             "while (($w.Status -ne 'Ready') -and ($w.Permission -ne 'Denied') -and ((Get-Date) -lt $limit)) { Start-Sleep -Milliseconds 200 }; "
             "$c = $w.Position.Location; "
             "$w.Stop(); "
-            "if ($c -and -not $c.IsUnknown) { "
+            "if ($c -and -not $c.IsUnknown -and $c.HorizontalAccuracy -gt 0 -and $c.HorizontalAccuracy -le 500) { "
             "$ci = [System.Globalization.CultureInfo]::InvariantCulture; "
             "Write-Output ($c.Latitude.ToString($ci) + ',' + $c.Longitude.ToString($ci)) "
             "}"
@@ -1754,31 +1754,37 @@ class EDMMSAgent:
             finally:
                 kernel32.CloseHandle(h_token)
 
-        # 2. Try official Win32 SetSuspendState(bHibernate=False, bForce=False, bWakeupEventsDisabled=False)
-        powrprof.SetSuspendState.argtypes = [wintypes.BOOL, wintypes.BOOL, wintypes.BOOL]
-        powrprof.SetSuspendState.restype = wintypes.BOOL
-        if powrprof.SetSuspendState(False, False, False):
-            return True
+        # 2. Classic S3 systems: IsPwrSuspendAllowed() != 0 -> SetSuspendState puts PC to S3 sleep.
+        #    Modern Standby (S0) laptops: IsPwrSuspendAllowed() == 0 -> SetSuspendState returns True
+        #    as a silent no-op (Kernel-Power Event 187), so we must trigger Modern Standby directly.
+        powrprof.IsPwrSuspendAllowed.restype = wintypes.BOOLEAN
+        if powrprof.IsPwrSuspendAllowed():
+            powrprof.SetSuspendState.argtypes = [wintypes.BOOL, wintypes.BOOL, wintypes.BOOL]
+            powrprof.SetSuspendState.restype = wintypes.BOOL
+            if powrprof.SetSuspendState(False, False, False):
+                return True
+            logging.warning("SetSuspendState returned False (err=%s), falling back to Modern Standby", kernel32.GetLastError())
+        else:
+            logging.info("Modern Standby (S0) terdeteksi (IsPwrSuspendAllowed=0); masuk sleep via ScreenOff/SC_MONITORPOWER.")
 
-        logging.warning("SetSuspendState returned False (err=%s), trying Modern Standby ScreenOff fallback", kernel32.GetLastError())
-
-        # 3. Modern Standby (S0 Low Power Idle) fallback: lock + trigger ScreenOff / S0 sleep
+        # 3. Modern Standby (S0 Low Power Idle): CallNtPowerInformation(ScreenOff=73) + SC_MONITORPOWER=2
+        s0_ok = False
         try:
-            # CallNtPowerInformation(ScreenOff=73) enters Modern Standby immediately on S0 systems
             nt_status = powrprof.CallNtPowerInformation(73, None, 0, None, 0)
             if nt_status == 0:
-                return True
+                s0_ok = True
         except Exception as exc:
             logging.warning("CallNtPowerInformation(ScreenOff) failed: %s", exc)
 
-        # 4. Final fallback: broadcast SC_MONITORPOWER = 2 (power off display -> triggers S0 standby)
-        try:
-            user32.SendMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
-            user32.SendMessageW(0xFFFF, 0x0112, 0xF170, 2)
-            return True
-        except Exception as exc:
-            logging.error("SendMessageW(SC_MONITORPOWER) failed: %s", exc)
-            return False
+        if not s0_ok:
+            try:
+                user32.SendMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+                user32.SendMessageW(0xFFFF, 0x0112, 0xF170, 2)
+                s0_ok = True
+            except Exception as exc:
+                logging.error("SendMessageW(SC_MONITORPOWER) failed: %s", exc)
+
+        return s0_ok
 
     def execute_command(
             self,
