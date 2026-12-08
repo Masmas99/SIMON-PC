@@ -84,13 +84,6 @@ class AlertService
         foreach ($staleDevices as $device) {
             $device->update(['status' => 'offline']);
 
-            $message = $device->last_seen_at
-                ? 'Device terakhir terlihat pada '.$device->last_seen_at->format('Y-m-d H:i:s').'.'
-                : "Device tidak merespon lebih dari {$thresholdSeconds} detik.";
-
-            self::upsertActiveAlert($device->id, 'device_offline', $message, 'critical');
-            self::upsertActiveAlert($device->id, 'agent_offline', $message, 'critical');
-
             ActivityLog::record(
                 null,
                 $device->id,
