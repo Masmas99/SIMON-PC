@@ -104,10 +104,15 @@ composer install --no-dev --optimize-autoloader
 npm install && npm run build
 ```
 
-### 2. Konfigurasi Environment
+### 2. Konfigurasi Environment (`.env`)
 ```bash
 cp .env.example .env
 php artisan key:generate
+```
+
+Generate kunci rahasia unik `EDMMS_AGENT_MASTER_KEY` (64 karakter hex acak — **wajib unik untuk setiap server/sekolah**):
+```bash
+openssl rand -hex 32
 ```
 
 Sesuaikan konfigurasi utama di `.env`:
@@ -117,6 +122,7 @@ APP_ENV=production
 APP_DEBUG=false
 APP_URL=https://domain-anda.com
 APP_TIMEZONE=Asia/Jakarta
+SESSION_SECURE_COOKIE=true
 
 DB_CONNECTION=mysql
 DB_HOST=127.0.0.1
@@ -125,10 +131,18 @@ DB_DATABASE=simon_pc
 DB_USERNAME=root
 DB_PASSWORD=password_mysql_anda
 
+# Konfigurasi SIMON-PC (config/simonpc.php)
 EDMMS_APP_NAME="Sistem Informasi Monitoring PC"
 EDMMS_SHORT_NAME="SIMON-PC"
-EDMMS_AGENT_MASTER_KEY=ganti-dengan-random-secret-key
+EDMMS_AGENT_MASTER_KEY=<tempel-hasil-openssl-rand-hex-32>
+EDMMS_OFFLINE_THRESHOLD_SECONDS=20
+
+# Cloudflare Turnstile / Login CAPTCHA (opsional — kosongkan jika dipakai offline di LAN lokal)
+TURNSTILE_SITE_KEY=
+TURNSTILE_SECRET_KEY=
 ```
+
+> **Catatan Cloudflare Turnstile:** Buat widget gratis di [Cloudflare Dashboard → Turnstile](https://dash.cloudflare.com/) dengan Hostname sesuai `APP_URL`, lalu tempel **Site Key** & **Secret Key** ke `.env`. Setelah mengubah `.env`, selalu jalankan `php artisan optimize:clear`.
 
 ### 3. Migrasi Database & Seeder Awal
 ```bash
@@ -142,13 +156,15 @@ Seeder awal membuat 3 role beserta 3 akun default (password default: `simonpc`):
 | **Admin** | `admin` | `admin@simonpc.com` | `simonpc` |
 | **Viewer** | `viewer` | `viewer@simonpc.com` | `simonpc` |
 
-> Segera ubah password default melalui menu **Settings** atau **User Management** saat digunakan di server production.
+> Segera ubah password default (minimal **8 karakter**) melalui menu **Settings** atau **User Management** saat digunakan di server production/sekolah.
 
-### 4. Permission Folder (Linux VPS)
+### 4. Permission Folder Privat (Linux VPS)
+Screenshot disimpan di direktori privat (`storage/app/private/screenshots`, hanya bisa diakses setelah login):
 ```bash
-mkdir -p public/assets/uploads/screenshots
-sudo chown -R www-data:www-data storage bootstrap/cache public/assets/uploads/screenshots
-sudo chmod -R 775 storage bootstrap/cache public/assets/uploads/screenshots
+mkdir -p storage/app/private/screenshots
+sudo chown -R www-data:www-data storage bootstrap/cache
+sudo chmod -R 775 storage bootstrap/cache
+php artisan optimize:clear
 ```
 
 ### 5. Aktifkan Laravel Scheduler (Cron)
