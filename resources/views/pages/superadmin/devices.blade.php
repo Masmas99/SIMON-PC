@@ -94,65 +94,24 @@
 
                     <div class="row g-3">
                         <div class="col-md-6 device-basic-field">
-                            <label class="form-label">Hostname</label>
-                            <input type="text" name="hostname" class="form-control" required>
-                        </div>
-                        <div class="col-md-6 device-advanced-field">
-                            <label class="form-label">Agent Version</label>
-                            <input type="text" name="agent_version" class="form-control">
-                        </div>
-                        <div class="col-md-6 device-advanced-field">
-                            <label class="form-label">Agent UUID</label>
-                            <input type="text" name="agent_uuid" class="form-control">
-                        </div>
-                        <div class="col-md-6 device-advanced-field">
-                            <label class="form-label">API Token</label>
-                            <input type="text" name="api_token" class="form-control">
-                        </div>
-                        <div class="col-md-6 device-advanced-field">
-                            <label class="form-label">MAC Address</label>
-                            <input type="text" name="mac_address" class="form-control">
-                        </div>
-                        <div class="col-md-6 device-advanced-field">
-                            <label class="form-label">IP Address</label>
-                            <input type="text" name="ip_address" class="form-control">
-                        </div>
-                        <div class="col-md-6 device-basic-field">
-                            <label class="form-label">Server / Agent URL</label>
-                            <input type="url" name="server_url" class="form-control">
-                        </div>
-                        <div class="col-md-6 device-advanced-field">
-                            <label class="form-label">Public IP</label>
-                            <input type="text" name="public_ip" class="form-control">
-                        </div>
-                        <div class="col-md-6 device-advanced-field">
-                            <label class="form-label">OS Name</label>
-                            <input type="text" name="os_name" class="form-control">
-                        </div>
-                        <div class="col-md-6 device-advanced-field">
-                            <label class="form-label">OS Version</label>
-                            <input type="text" name="os_version" class="form-control">
-                        </div>
-                        <div class="col-md-6 device-advanced-field">
-                            <label class="form-label">OS Build</label>
-                            <input type="text" name="os_build" class="form-control">
-                        </div>
-                        <div class="col-md-6 device-advanced-field">
-                            <label class="form-label">Serial Number</label>
-                            <input type="text" name="serial_number" class="form-control">
-                        </div>
-                        <div class="col-md-6 device-advanced-field">
-                            <label class="form-label">Status</label>
-                            <select name="status" class="form-select">
-                                <option value="offline">Offline</option>
-                                <option value="online">Online</option>
-                            </select>
+                            <label class="form-label">Hostname <span class="text-danger">*</span></label>
+                            <input type="text" name="hostname" class="form-control" placeholder="Contoh: PC-LAB-01" required>
                         </div>
                         <div class="col-md-6 device-basic-field">
                             <label class="form-label">Assign Employee</label>
                             <select name="employee_id" id="deviceEmployeeId" class="form-select">
                                 <option value="">Tanpa Karyawan</option>
                             </select>
+                        </div>
+                        <div class="col-md-6 device-advanced-field">
+                            <label class="form-label">MAC Address (LAN / WoL)</label>
+                            <input type="text" name="mac_address" class="form-control" placeholder="AA:BB:CC:DD:EE:FF">
+                            <div class="form-text">Otomatis terisi oleh agent (prioritas LAN). Bisa diisi manual jika perlu.</div>
+                        </div>
+                        <div class="col-md-6 device-basic-field">
+                            <label class="form-label">Server / Agent URL</label>
+                            <input type="url" name="server_url" class="form-control" placeholder="{{ url('/') }}">
+                            <div class="form-text">Kosongkan untuk menggunakan URL server default.</div>
                         </div>
                     </div>
                 </div>

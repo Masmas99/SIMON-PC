@@ -60,7 +60,7 @@ except ImportError:
 
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-AGENT_VERSION = "1.4.7"
+AGENT_VERSION = "1.4.8"
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0) if platform.system() == "Windows" else 0
 
 logging.basicConfig(
@@ -620,20 +620,48 @@ class EDMMSAgent:
         try:
             active_ip = self.get_ip()
             if_addrs = psutil.net_if_addrs()
+            if_stats = psutil.net_if_stats()
             af_link = getattr(psutil, "AF_LINK", None)
             if af_link is not None:
-                # 1. Prefer MAC of the interface owning the active IPv4 address
+                virtual_keywords = ("virtualbox", "vmware", "vethernet", "hyper-v", "tailscale", "tap-", "tun", "openvpn", "loopback", "bluetooth", "wsl", "zerotier")
+
+                def _extract_mac(addrs):
+                    for a in addrs:
+                        if a.family == af_link and a.address:
+                            mac = a.address.replace("-", ":").upper()
+                            if len(mac.replace(":", "")) == 12 and mac != "00:00:00:00:00:00":
+                                return mac
+                    return None
+
+                # 1. Prefer active physical Ethernet/LAN adapter MAC (required for Wake-on-LAN)
+                for iface, addrs in if_addrs.items():
+                    lname = iface.lower()
+                    if any(k in lname for k in virtual_keywords):
+                        continue
+                    if "wi-fi" in lname or "wifi" in lname or "wireless" in lname or "wlan" in lname:
+                        continue
+                    stat = if_stats.get(iface)
+                    if stat and not stat.isup:
+                        continue
+                    has_ipv4 = any(
+                        a.family == socket.AF_INET and a.address and not a.address.startswith("127.") and not a.address.startswith("169.254.")
+                        for a in addrs
+                    )
+                    if has_ipv4:
+                        mac = _extract_mac(addrs)
+                        if mac:
+                            return mac
+
+                # 2. Fallback: MAC of the interface owning the active IPv4 address
                 for iface, addrs in if_addrs.items():
                     has_active_ip = any(
                         a.family == socket.AF_INET and a.address == active_ip
                         for a in addrs
                     )
                     if has_active_ip:
-                        for a in addrs:
-                            if a.family == af_link and a.address:
-                                mac = a.address.replace("-", ":").upper()
-                                if len(mac.replace(":", "")) == 12 and mac != "00:00:00:00:00:00":
-                                    return mac
+                        mac = _extract_mac(addrs)
+                        if mac:
+                            return mac
         except Exception:
             pass
         try:

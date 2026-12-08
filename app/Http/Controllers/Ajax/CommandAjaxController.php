@@ -41,6 +41,23 @@ class CommandAjaxController extends Controller
             ->orderByDesc('c.created_at')
             ->get();
 
+        // For Wake-on-LAN commands routed through a relay PC, show the actual target device hostname
+        $macToHostname = Device::whereNotNull('mac_address')
+            ->where('mac_address', '!=', '')
+            ->get(['hostname', 'mac_address'])
+            ->mapWithKeys(fn ($dev) => [strtoupper(preg_replace('/[^A-Fa-f0-9]/', '', (string) $dev->mac_address)) => $dev->hostname])
+            ->all();
+
+        foreach ($rows as $row) {
+            if ($row->command_type === 'wake' && ! empty($row->payload)) {
+                $cleanMac = strtoupper(preg_replace('/[^A-Fa-f0-9]/', '', (string) $row->payload));
+                $targetHost = $macToHostname[$cleanMac] ?? null;
+                if ($targetHost && $targetHost !== $row->hostname) {
+                    $row->hostname = "{$targetHost} (via {$row->hostname})";
+                }
+            }
+        }
+
         return response()->json(['success' => true, 'message' => 'OK', 'data' => $rows]);
     }
 

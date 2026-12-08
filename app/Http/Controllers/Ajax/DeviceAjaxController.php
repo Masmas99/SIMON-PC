@@ -195,23 +195,35 @@ class DeviceAjaxController extends Controller
             return response()->json(['success' => false, 'message' => 'Format server_url tidak valid (hanya http/https tanpa karakter khusus).', 'data' => null], 422);
         }
 
-        $device->update([
-            'employee_id' => ! empty($body['employee_id']) ? (int) $body['employee_id'] : null,
-            'agent_uuid' => $rawUuid !== '' ? $rawUuid : $device->agent_uuid,
-            'api_token' => $rawToken !== '' ? $rawToken : $device->api_token,
-            'hostname' => (string) $body['hostname'],
-            'computer_name' => ($body['computer_name'] ?? '') !== '' ? (string) $body['computer_name'] : null,
-            'mac_address' => ($body['mac_address'] ?? '') !== '' ? (string) $body['mac_address'] : null,
-            'ip_address' => ($body['ip_address'] ?? '') !== '' ? (string) $body['ip_address'] : null,
-            'public_ip' => ($body['public_ip'] ?? '') !== '' ? (string) $body['public_ip'] : null,
-            'server_url' => $serverUrl,
-            'os_name' => ($body['os_name'] ?? '') !== '' ? (string) $body['os_name'] : null,
-            'os_version' => ($body['os_version'] ?? '') !== '' ? (string) $body['os_version'] : null,
-            'os_build' => ($body['os_build'] ?? '') !== '' ? (string) $body['os_build'] : null,
-            'serial_number' => ($body['serial_number'] ?? '') !== '' ? (string) $body['serial_number'] : null,
-            'agent_version' => ($body['agent_version'] ?? '') !== '' ? (string) $body['agent_version'] : null,
-            'status' => in_array($body['status'] ?? 'offline', ['online', 'offline'], true) ? ($body['status'] ?? 'offline') : 'offline',
-        ]);
+        $updates = [
+            'employee_id' => array_key_exists('employee_id', $body)
+                ? (! empty($body['employee_id']) ? (int) $body['employee_id'] : null)
+                : $device->employee_id,
+            'hostname' => trim((string) $body['hostname']),
+            'server_url' => array_key_exists('server_url', $body) ? $serverUrl : $device->server_url,
+        ];
+
+        if (array_key_exists('mac_address', $body)) {
+            $mac = strtoupper(trim((string) $body['mac_address']));
+            $updates['mac_address'] = $mac !== '' ? $mac : null;
+        }
+        if ($rawUuid !== '') {
+            $updates['agent_uuid'] = $rawUuid;
+        }
+        if ($rawToken !== '') {
+            $updates['api_token'] = $rawToken;
+        }
+        foreach (['computer_name', 'ip_address', 'public_ip', 'os_name', 'os_version', 'os_build', 'serial_number', 'agent_version'] as $optField) {
+            if (array_key_exists($optField, $body)) {
+                $val = trim((string) $body[$optField]);
+                $updates[$optField] = $val !== '' ? $val : null;
+            }
+        }
+        if (array_key_exists('status', $body) && in_array($body['status'], ['online', 'offline'], true)) {
+            $updates['status'] = $body['status'];
+        }
+
+        $device->update($updates);
 
         return response()->json(['success' => true, 'message' => 'OK', 'data' => ['device_id' => $deviceId]]);
     }
