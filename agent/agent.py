@@ -60,7 +60,7 @@ except ImportError:
 
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-AGENT_VERSION = "1.4.4"
+AGENT_VERSION = "1.4.5"
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0) if platform.system() == "Windows" else 0
 
 logging.basicConfig(
@@ -1811,35 +1811,42 @@ class EDMMSAgent:
 
             elif command_type=="sleep":
 
+                self.send_result(
+                    command.get("command_id"),
+                    "executed",
+                    "Perintah sleep dijalankan.",
+                )
+
                 if platform.system()=="Windows":
-
-                    subprocess.run(
-
-                        [
-
-                            "rundll32",
-
-                            "powrprof.dll,SetSuspendState",
-
-                            "0,1,0"
-
-                        ]
-
-                    )
-
+                    import ctypes
+                    # SetSuspendState(bHibernate=False, bForce=False, bWakeupEventsDisabled=False)
+                    # Calling powrprof.dll directly avoids rundll32's broken argument passing
+                    # and works on both Classic S3 and Modern Standby (S0) even with hibernate off.
+                    ok = False
+                    try:
+                        ok = bool(ctypes.windll.powrprof.SetSuspendState(0, 0, 0))
+                    except Exception:
+                        ok = False
+                    if not ok:
+                        subprocess.run(
+                            [
+                                "powershell",
+                                "-NoProfile",
+                                "-WindowStyle",
+                                "Hidden",
+                                "-Command",
+                                "Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.Application]::SetSuspendState([System.Windows.Forms.PowerState]::Suspend, $false, $false)",
+                            ],
+                            creationflags=NO_WINDOW,
+                        )
                 else:
-
                     subprocess.run(
-
                         [
-
                             "systemctl",
-
                             "suspend"
-
                         ]
-
                     )
+                return
 
 
             elif command_type=="lock":
