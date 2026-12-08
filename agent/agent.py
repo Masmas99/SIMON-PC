@@ -60,7 +60,7 @@ except ImportError:
 
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-AGENT_VERSION = "1.4.2"
+AGENT_VERSION = "1.4.3"
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0) if platform.system() == "Windows" else 0
 
 logging.basicConfig(
@@ -2087,8 +2087,8 @@ def main():
                 agent.upload_process()
                 last_process = time.time()
 
-            # screenshot 90 detik (1 menit 30 detik)
-            if time.time() - last_screen > 90:
+            # screenshot 60 detik (1 menit)
+            if time.time() - last_screen > 60:
                 agent.upload_screenshot()
                 last_screen = time.time()
 
