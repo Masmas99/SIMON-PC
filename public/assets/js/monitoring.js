@@ -131,9 +131,11 @@
                     <div class="monitor-device-body text-center">
                         <div class="monitor-device-title mb-2">${escapeHtml(row.hostname || 'Unknown')}</div>
                         <button type="button" class="btn btn-sm btn-primary btn-device-detail w-100" data-id="${escapeHtml(row.id)}" data-hostname="${escapeHtml(row.hostname)}" data-ip="${escapeHtml(row.ip_address || '-') }" data-status="${escapeHtml(row.status || '-') }" data-cpu="${escapeHtml(formatNumber(row.cpu_usage, '%'))}" data-ram="${escapeHtml(formatNumber(row.ram_usage, '%'))}" data-battery="${escapeHtml(formatNumber(row.battery_percent, '%'))}">View Detail</button>
-                        <div class="monitor-device-status-note ${statusClass}">
-                            <span class="monitor-status-dot"></span>
-                            <span>${statusLabel}</span>
+                        <div class="monitor-device-footer">
+                            <span class="monitor-device-status-note ${statusClass}">
+                                <span class="monitor-status-dot"></span>
+                                <span>${statusLabel}</span>
+                            </span>
                         </div>
                     </div>
                 </div>`;
