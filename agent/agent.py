@@ -60,7 +60,7 @@ except ImportError:
 
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-AGENT_VERSION = "1.4.5"
+AGENT_VERSION = "1.4.6"
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0) if platform.system() == "Windows" else 0
 
 logging.basicConfig(
@@ -1708,6 +1708,78 @@ class EDMMSAgent:
 
 
 
+    def _sleep_windows(self):
+        import ctypes
+        from ctypes import wintypes
+
+        kernel32 = ctypes.windll.kernel32
+        advapi32 = ctypes.windll.advapi32
+        powrprof = ctypes.windll.powrprof
+        user32 = ctypes.windll.user32
+
+        kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+        advapi32.OpenProcessToken.argtypes = [wintypes.HANDLE, wintypes.DWORD, ctypes.POINTER(wintypes.HANDLE)]
+        advapi32.OpenProcessToken.restype = wintypes.BOOL
+
+        class LUID(ctypes.Structure):
+            _fields_ = [("LowPart", wintypes.DWORD), ("HighPart", wintypes.LONG)]
+
+        class LUID_AND_ATTRIBUTES(ctypes.Structure):
+            _fields_ = [("Luid", LUID), ("Attributes", wintypes.DWORD)]
+
+        class TOKEN_PRIVILEGES(ctypes.Structure):
+            _fields_ = [("PrivilegeCount", wintypes.DWORD), ("Privileges", LUID_AND_ATTRIBUTES * 1)]
+
+        advapi32.LookupPrivilegeValueW.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR, ctypes.POINTER(LUID)]
+        advapi32.LookupPrivilegeValueW.restype = wintypes.BOOL
+        advapi32.AdjustTokenPrivileges.argtypes = [
+            wintypes.HANDLE,
+            wintypes.BOOL,
+            ctypes.POINTER(TOKEN_PRIVILEGES),
+            wintypes.DWORD,
+            ctypes.c_void_p,
+            ctypes.c_void_p,
+        ]
+        advapi32.AdjustTokenPrivileges.restype = wintypes.BOOL
+        kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+
+        # 1. Enable SeShutdownPrivilege on current process token (required for SetSuspendState)
+        h_token = wintypes.HANDLE()
+        if advapi32.OpenProcessToken(kernel32.GetCurrentProcess(), 0x0028, ctypes.byref(h_token)):
+            try:
+                luid = LUID()
+                if advapi32.LookupPrivilegeValueW(None, "SeShutdownPrivilege", ctypes.byref(luid)):
+                    tp = TOKEN_PRIVILEGES(1, (LUID_AND_ATTRIBUTES(luid, 0x00000002),))
+                    advapi32.AdjustTokenPrivileges(h_token, False, ctypes.byref(tp), 0, None, None)
+            finally:
+                kernel32.CloseHandle(h_token)
+
+        # 2. Try official Win32 SetSuspendState(bHibernate=False, bForce=False, bWakeupEventsDisabled=False)
+        powrprof.SetSuspendState.argtypes = [wintypes.BOOL, wintypes.BOOL, wintypes.BOOL]
+        powrprof.SetSuspendState.restype = wintypes.BOOL
+        if powrprof.SetSuspendState(False, False, False):
+            return True
+
+        logging.warning("SetSuspendState returned False (err=%s), trying Modern Standby ScreenOff fallback", kernel32.GetLastError())
+
+        # 3. Modern Standby (S0 Low Power Idle) fallback: lock + trigger ScreenOff / S0 sleep
+        try:
+            # CallNtPowerInformation(ScreenOff=73) enters Modern Standby immediately on S0 systems
+            nt_status = powrprof.CallNtPowerInformation(73, None, 0, None, 0)
+            if nt_status == 0:
+                return True
+        except Exception as exc:
+            logging.warning("CallNtPowerInformation(ScreenOff) failed: %s", exc)
+
+        # 4. Final fallback: broadcast SC_MONITORPOWER = 2 (power off display -> triggers S0 standby)
+        try:
+            user32.SendMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+            user32.SendMessageW(0xFFFF, 0x0112, 0xF170, 2)
+            return True
+        except Exception as exc:
+            logging.error("SendMessageW(SC_MONITORPOWER) failed: %s", exc)
+            return False
+
     def execute_command(
             self,
             command
@@ -1818,27 +1890,7 @@ class EDMMSAgent:
                 )
 
                 if platform.system()=="Windows":
-                    import ctypes
-                    # SetSuspendState(bHibernate=False, bForce=False, bWakeupEventsDisabled=False)
-                    # Calling powrprof.dll directly avoids rundll32's broken argument passing
-                    # and works on both Classic S3 and Modern Standby (S0) even with hibernate off.
-                    ok = False
-                    try:
-                        ok = bool(ctypes.windll.powrprof.SetSuspendState(0, 0, 0))
-                    except Exception:
-                        ok = False
-                    if not ok:
-                        subprocess.run(
-                            [
-                                "powershell",
-                                "-NoProfile",
-                                "-WindowStyle",
-                                "Hidden",
-                                "-Command",
-                                "Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.Application]::SetSuspendState([System.Windows.Forms.PowerState]::Suspend, $false, $false)",
-                            ],
-                            creationflags=NO_WINDOW,
-                        )
+                    self._sleep_windows()
                 else:
                     subprocess.run(
                         [
