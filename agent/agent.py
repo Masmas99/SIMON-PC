@@ -60,7 +60,7 @@ except ImportError:
 
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-AGENT_VERSION = "1.4.3"
+AGENT_VERSION = "1.4.4"
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0) if platform.system() == "Windows" else 0
 
 logging.basicConfig(
@@ -737,34 +737,72 @@ class EDMMSAgent:
         return cached
 
     def send_wol_magic_packet(self, mac_address):
+        import ipaddress
+
         cleaned = str(mac_address or "").replace(":", "").replace("-", "").replace(".", "").strip()
         if len(cleaned) != 12:
             raise Exception("Format MAC Address tidak valid (contoh: AA:BB:CC:DD:EE:FF)")
         mac_bytes = bytes.fromhex(cleaned)
         packet = b"\xff" * 6 + mac_bytes * 16
 
-        targets = {"255.255.255.255"}
+        # Collect active local IPv4 interfaces + their exact subnet broadcasts
+        iface_targets = []
+        all_broadcasts = {"255.255.255.255"}
         try:
             for addrs in psutil.net_if_addrs().values():
                 for a in addrs:
                     if a.family == socket.AF_INET and a.address and not a.address.startswith("127."):
-                        if getattr(a, "broadcast", None):
-                            targets.add(a.broadcast)
-                        else:
+                        bcast = getattr(a, "broadcast", None)
+                        if not bcast and getattr(a, "netmask", None):
+                            try:
+                                net = ipaddress.IPv4Network(f"{a.address}/{a.netmask}", strict=False)
+                                bcast = str(net.broadcast_address)
+                            except Exception:
+                                bcast = None
+                        if not bcast:
                             parts = a.address.split(".")
                             if len(parts) == 4:
-                                targets.add(f"{parts[0]}.{parts[1]}.{parts[2]}.255")
+                                bcast = f"{parts[0]}.{parts[1]}.{parts[2]}.255"
+                        if bcast:
+                            all_broadcasts.add(bcast)
+                        iface_targets.append((a.address, bcast))
         except Exception:
             pass
 
+        # 1. Bind per-interface so multi-NIC Windows hosts (LAN + Wi-Fi + Tailscale/VirtualBox)
+        #    send the Magic Packet out of EVERY physical LAN adapter.
+        sent_count = 0
+        for local_ip, bcast in iface_targets:
+            targets_for_iface = ["255.255.255.255"]
+            if bcast and bcast != "255.255.255.255":
+                targets_for_iface.append(bcast)
+            try:
+                with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+                    sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+                    sock.bind((local_ip, 0))
+                    for target in targets_for_iface:
+                        for port in (9, 7):
+                            try:
+                                sock.sendto(packet, (target, port))
+                                sent_count += 1
+                            except Exception:
+                                pass
+            except Exception:
+                pass
+
+        # 2. Fallback unbound broadcast socket
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
             sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
-            for target in targets:
+            for target in all_broadcasts:
                 for port in (9, 7):
                     try:
                         sock.sendto(packet, (target, port))
+                        sent_count += 1
                     except Exception:
                         pass
+
+        if sent_count == 0:
+            raise Exception("Gagal mengirim paket Wake-on-LAN ke jaringan lokal.")
 
     def self_uninstall(self):
         logging.info("Device dihapus dari server. Memulai auto-uninstall dari Windows Startup...")
