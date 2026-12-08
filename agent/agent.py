@@ -60,7 +60,7 @@ except ImportError:
 
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-AGENT_VERSION = "1.4.1"
+AGENT_VERSION = "1.4.2"
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0) if platform.system() == "Windows" else 0
 
 logging.basicConfig(
@@ -783,6 +783,14 @@ class EDMMSAgent:
                         pass
             except Exception as exc:
                 logging.warning("Gagal menghapus startup registry: %s", exc)
+            try:
+                subprocess.run(
+                    ["schtasks", "/Delete", "/F", "/TN", "SIMON-PC-Agent"],
+                    capture_output=True,
+                    creationflags=NO_WINDOW,
+                )
+            except Exception:
+                pass
         sys.exit(0)
 
     def _parse_version(self, version_str):
@@ -2007,7 +2015,26 @@ def _load_agent_config():
     sys.exit(1)
 
 
+def _acquire_single_instance_lock():
+    if platform.system() != "Windows":
+        return None
+    try:
+        import ctypes
+        kernel32 = ctypes.windll.kernel32
+        for attempt in range(4):
+            mutex = kernel32.CreateMutexW(None, False, "Local\\SIMON_PC_AGENT_SINGLE_INSTANCE")
+            if kernel32.GetLastError() != 183:  # Not ERROR_ALREADY_EXISTS
+                return mutex
+            kernel32.CloseHandle(mutex)
+            if attempt < 3:
+                time.sleep(0.5)
+        sys.exit(0)
+    except Exception:
+        return None
+
+
 def main():
+    _instance_mutex = _acquire_single_instance_lock()
     config = _load_agent_config()
 
 
