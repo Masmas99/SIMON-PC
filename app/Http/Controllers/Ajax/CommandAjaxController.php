@@ -52,8 +52,8 @@ class CommandAjaxController extends Controller
             if ($row->command_type === 'wake' && ! empty($row->payload)) {
                 $cleanMac = strtoupper(preg_replace('/[^A-Fa-f0-9]/', '', (string) $row->payload));
                 $targetHost = $macToHostname[$cleanMac] ?? null;
-                if ($targetHost && $targetHost !== $row->hostname) {
-                    $row->hostname = "{$targetHost} (via {$row->hostname})";
+                if ($targetHost) {
+                    $row->hostname = $targetHost;
                 }
             }
         }
