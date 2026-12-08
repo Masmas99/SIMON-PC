@@ -6,6 +6,10 @@
     $pageTitle = $pageTitle ?? 'Dashboard';
     $extraStyles = $extraStyles ?? [];
     $extraScripts = $extraScripts ?? [];
+    $assetVersion = static function (string $relativePath): string {
+        $fullPath = public_path(ltrim($relativePath, '/'));
+        return is_file($fullPath) ? (string) filemtime($fullPath) : (string) config('simonpc.version');
+    };
 @endphp
 <!DOCTYPE html>
 <html lang="id">
@@ -43,10 +47,11 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/datatables.net-bs5@1.13.11/css/dataTables.bootstrap5.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css">
-    <link rel="stylesheet" href="{{ asset('assets/css/style.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/css/dashboard.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/css/style.css') }}?v={{ $assetVersion('assets/css/style.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/css/dashboard.css') }}?v={{ $assetVersion('assets/css/dashboard.css') }}">
     @foreach ($extraStyles as $style)
-        <link rel="stylesheet" href="{{ asset('assets/' . ltrim($style, '/')) }}">
+        @php $stylePath = 'assets/' . ltrim($style, '/'); @endphp
+        <link rel="stylesheet" href="{{ asset($stylePath) }}?v={{ $assetVersion($stylePath) }}">
     @endforeach
 </head>
 
@@ -250,11 +255,12 @@
         window.agentPythonExe = @json(config('simonpc.agent.python_exe'));
         window.agentScriptPath = @json(config('simonpc.agent.script_path'));
     </script>
-    <script src="{{ asset('assets/js/app.js') }}?v={{ config('simonpc.version') }}"></script>
-    <script src="{{ asset('assets/js/pwa.js') }}?v={{ config('simonpc.version') }}"></script>
+    <script src="{{ asset('assets/js/app.js') }}?v={{ $assetVersion('assets/js/app.js') }}"></script>
+    <script src="{{ asset('assets/js/pwa.js') }}?v={{ $assetVersion('assets/js/pwa.js') }}"></script>
 
     @foreach ($extraScripts as $script)
-        <script src="{{ asset(ltrim($script, '/')) }}?v={{ config('simonpc.version') }}"></script>
+        @php $scriptPath = ltrim($script, '/'); @endphp
+        <script src="{{ asset($scriptPath) }}?v={{ $assetVersion($scriptPath) }}"></script>
     @endforeach
 
     @stack('scripts')

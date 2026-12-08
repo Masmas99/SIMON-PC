@@ -1,4 +1,4 @@
-const CACHE_NAME = 'simon-pc-pwa-v3';
+const CACHE_NAME = 'simon-pc-pwa-v4';
 const OFFLINE_URL = '/offline.html';
 const PRECACHE_ASSETS = [
     OFFLINE_URL,
@@ -56,10 +56,10 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    // JS & CSS assets: Network-First so updates apply immediately without stale cache
+    // JS & CSS assets: Network-First (bypass stale HTTP cache) so updates apply immediately
     if (url.pathname.startsWith('/assets/')) {
         event.respondWith(
-            fetch(req)
+            fetch(req, { cache: 'no-cache' })
                 .then((res) => {
                     if (res && res.ok) {
                         const copy = res.clone();
