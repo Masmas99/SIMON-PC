@@ -100,14 +100,21 @@ class CommandAjaxController extends Controller
                 ], 400);
             }
 
-            $relayDevice = Device::where('is_active', true)
-                ->where('status', 'online')
-                ->where('id', '!=', $targetDevice->id)
-                ->orderByDesc('last_seen_at')
-                ->first();
+            $targetSubnet = $this->ipv4SubnetPrefix($targetDevice->ip_address);
+            $relayDevice = $this->findWolRelayDevice($targetDevice);
 
             if (! $relayDevice) {
-                // Fallback: kirim Magic Packet langsung dari server lokal (berfungsi jika server berada di LAN yang sama, misal Laragon)
+                if ($targetSubnet !== null) {
+                    $subnetLabel = rtrim($targetSubnet, '.') . '.x';
+
+                    return response()->json([
+                        'success' => false,
+                        'message' => "Tidak ada PC lain yang sedang Online di jaringan LAN yang sama ({$subnetLabel}) untuk meneruskan Wake-on-LAN ke {$targetDevice->hostname}. Nyalakan minimal 1 PC di subnet {$subnetLabel} sebagai relay.",
+                        'data' => null,
+                    ], 400);
+                }
+
+                // Fallback hanya jika IP target belum tercatat dan server berada di LAN lokal
                 if ($this->sendDirectWolPacket($mac, $targetDevice->ip_address)) {
                     $command = Command::create([
                         'device_id' => $targetDevice->id,
@@ -266,12 +273,12 @@ class CommandAjaxController extends Controller
         $normalizedPayload = ($payload !== null && $payload !== '') ? (string) $payload : null;
 
         if ($commandType === 'wake') {
-            $relayDevice = Device::where('is_active', true)
+            $onlineRelays = Device::where('is_active', true)
                 ->where('status', 'online')
                 ->orderByDesc('last_seen_at')
-                ->first();
+                ->get(['id', 'hostname', 'ip_address']);
 
-            if (! $relayDevice) {
+            if ($onlineRelays->isEmpty()) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Tidak ada PC Online di LAN untuk meneruskan paket Wake-on-LAN.',
@@ -283,7 +290,7 @@ class CommandAjaxController extends Controller
                 ->where('status', 'offline')
                 ->whereNotNull('mac_address')
                 ->where('mac_address', '!=', '')
-                ->get(['id', 'mac_address']);
+                ->get(['id', 'hostname', 'ip_address', 'mac_address']);
 
             if ($offlineTargets->isEmpty()) {
                 return response()->json([
@@ -294,21 +301,46 @@ class CommandAjaxController extends Controller
             }
 
             $now = now();
-            $rows = $offlineTargets->map(fn ($d) => [
-                'device_id' => $relayDevice->id,
-                'user_id' => $userId,
-                'command_type' => 'wake',
-                'payload' => $d->mac_address,
-                'status' => 'pending',
-                'created_at' => $now,
-            ])->all();
+            $rows = [];
+            $skipped = 0;
+
+            foreach ($offlineTargets as $target) {
+                $subnet = $this->ipv4SubnetPrefix($target->ip_address);
+                $matchedRelay = $subnet !== null
+                    ? $onlineRelays->first(fn ($r) => $this->ipv4SubnetPrefix($r->ip_address) === $subnet)
+                    : $onlineRelays->first();
+
+                if (! $matchedRelay) {
+                    $skipped++;
+                    continue;
+                }
+
+                $rows[] = [
+                    'device_id' => $matchedRelay->id,
+                    'user_id' => $userId,
+                    'command_type' => 'wake',
+                    'payload' => $target->mac_address,
+                    'status' => 'pending',
+                    'created_at' => $now,
+                ];
+            }
+
+            if (empty($rows)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Tidak ada PC Online di subnet LAN yang sama dengan device offline target.',
+                    'data' => null,
+                ], 400);
+            }
 
             Command::insert($rows);
 
+            $skipNote = $skipped > 0 ? " ({$skipped} device dilewati karena tidak ada PC relay Online di subnet LAN yang sama)" : '';
+
             return response()->json([
                 'success' => true,
-                'message' => 'Perintah Wake-on-LAN dikirim untuk ' . count($rows) . " device offline melalui relay {$relayDevice->hostname}.",
-                'data' => ['count' => count($rows)],
+                'message' => 'Perintah Wake-on-LAN dikirim untuk ' . count($rows) . ' device offline melalui relay di subnet yang sama' . $skipNote . '.',
+                'data' => ['count' => count($rows), 'skipped' => $skipped],
             ]);
         }
 
@@ -343,6 +375,38 @@ class CommandAjaxController extends Controller
             'message' => 'Perintah berhasil dikirim ke ' . count($rows) . ' device.',
             'data' => ['count' => count($rows)],
         ]);
+    }
+
+    private function ipv4SubnetPrefix(?string $ip): ?string
+    {
+        $ip = trim((string) $ip);
+        if (! filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+            return null;
+        }
+        if (str_starts_with($ip, '127.') || str_starts_with($ip, '169.254.')) {
+            return null;
+        }
+
+        $parts = explode('.', $ip);
+
+        return "{$parts[0]}.{$parts[1]}.{$parts[2]}.";
+    }
+
+    private function findWolRelayDevice(Device $targetDevice): ?Device
+    {
+        $subnet = $this->ipv4SubnetPrefix($targetDevice->ip_address);
+
+        $query = Device::where('is_active', true)
+            ->where('status', 'online')
+            ->where('id', '!=', $targetDevice->id);
+
+        if ($subnet !== null) {
+            return $query->where('ip_address', 'like', $subnet . '%')
+                ->orderByDesc('last_seen_at')
+                ->first();
+        }
+
+        return $query->orderByDesc('last_seen_at')->first();
     }
 
     private function sendDirectWolPacket(string $macAddress, ?string $targetIp = null): bool
