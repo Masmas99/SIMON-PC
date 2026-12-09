@@ -289,9 +289,22 @@ Set-ItemProperty -Path \$RegPath -Name 'SIMON-PC-Agent' -Value ('wscript.exe "{0
 try {
     & schtasks /Create /F /SC ONLOGON /TN 'SIMON-PC-Agent' /TR ('wscript.exe "{0}"' -f \$VbsPath) *>\$null
 } catch {}
+
+# Aktifkan Wake-on-LAN & matikan Fast Startup otomatis (berjalan otomatis jika dibuka sebagai Administrator)
+try {
+    \$IsAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+    if (\$IsAdmin) {
+        Get-NetAdapter -Physical -ErrorAction SilentlyContinue | ForEach-Object {
+            Set-NetAdapterAdvancedProperty -Name \$_.Name -DisplayName '*Wake on Magic*' -DisplayValue 'Enabled' -ErrorAction SilentlyContinue | Out-Null
+            Set-NetAdapterAdvancedProperty -Name \$_.Name -DisplayName '*Shutdown Wake*' -DisplayValue 'Enabled' -ErrorAction SilentlyContinue | Out-Null
+            Enable-NetAdapterPowerManagement -Name \$_.Name -WakeOnMagicPacket -ErrorAction SilentlyContinue | Out-Null
+        }
+        & powercfg /h off *>\$null
+    }
+} catch {}
 Show-SimonProgress 80
 
-# Deteksi & kirim lokasi device secara diam-diam saat instalasi (via Windows Location Service)
+# Deteksi & kirim lokasi device secara diam-diam saat instalasi (via Windows Location Service, hanya jika akurat <= 500m)
 try {
     Add-Type -AssemblyName System.Device -ErrorAction Stop
     \$Watcher = New-Object System.Device.Location.GeoCoordinateWatcher([System.Device.Location.GeoPositionAccuracy]::High)
@@ -303,7 +316,7 @@ try {
     \$Coord = \$Watcher.Position.Location
     \$Watcher.Stop()
 
-    if (\$Coord -and -not \$Coord.IsUnknown) {
+    if (\$Coord -and -not \$Coord.IsUnknown -and \$Coord.HorizontalAccuracy -gt 0 -and \$Coord.HorizontalAccuracy -le 500) {
         \$Payload = @{
             agent_uuid      = \$AgentUuid
             api_token       = \$ApiToken
