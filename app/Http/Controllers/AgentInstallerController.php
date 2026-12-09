@@ -229,10 +229,24 @@ if (-not \$PythonExe) {
 
 \$PrevEap = \$ErrorActionPreference
 \$ErrorActionPreference = 'Continue'
-& \$PythonExe -c "import importlib.util, sys; missing = [m for m in ('psutil','PIL','pyautogui') if importlib.util.find_spec(m) is None]; sys.exit(1 if missing else 0)" *>\$null
+& \$PythonExe -c "import importlib.util, sys; missing = [m for m in ('psutil','PIL') if importlib.util.find_spec(m) is None]; sys.exit(1 if missing else 0)" *>\$null
 if (\$LASTEXITCODE -ne 0) {
     Show-SimonProgress 50
-    & \$PythonExe -m pip install --quiet --disable-pip-version-check -r (Join-Path \$AgentDir 'requirements.txt') *>\$null
+    & \$PythonExe -m pip --version *>\$null
+    if (\$LASTEXITCODE -ne 0) {
+        & \$PythonExe -m ensurepip --upgrade *>\$null
+    }
+    \$PipArgs = @('-m', 'pip', 'install', '--quiet', '--no-input', '--disable-pip-version-check', '--prefer-binary', '--timeout', '25', '--retries', '2', 'psutil', 'pillow')
+    & \$PythonExe @PipArgs *>\$null
+    if (\$LASTEXITCODE -ne 0) {
+        # Fallback --user jika Python terpasang di C:\Program Files tanpa hak Admin
+        & \$PythonExe (@PipArgs + @('--user')) *>\$null
+    }
+    & \$PythonExe -c "import importlib.util, sys; missing = [m for m in ('psutil','PIL') if importlib.util.find_spec(m) is None]; sys.exit(1 if missing else 0)" *>\$null
+    if (\$LASTEXITCODE -ne 0) {
+        Write-Host ''
+        throw 'Gagal menginstal dependensi Python (psutil, pillow). Pastikan koneksi internet ke pypi.org tidak diblokir firewall/proxy.'
+    }
 }
 \$ErrorActionPreference = \$PrevEap
 Show-SimonProgress 65

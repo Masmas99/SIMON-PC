@@ -60,7 +60,7 @@ except ImportError:
 
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-AGENT_VERSION = "1.4.8"
+AGENT_VERSION = "1.4.9"
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0) if platform.system() == "Windows" else 0
 
 logging.basicConfig(
@@ -623,7 +623,29 @@ class EDMMSAgent:
             if_stats = psutil.net_if_stats()
             af_link = getattr(psutil, "AF_LINK", None)
             if af_link is not None:
-                virtual_keywords = ("virtualbox", "vmware", "vethernet", "hyper-v", "tailscale", "tap-", "tun", "openvpn", "loopback", "bluetooth", "wsl", "zerotier")
+                virtual_keywords = (
+                    "virtualbox", "vmware", "vethernet", "hyper-v", "tailscale",
+                    "tap-", "tun", "openvpn", "loopback", "bluetooth", "wsl", "zerotier",
+                )
+                # Known virtual adapter MAC OUI prefixes (e.g. VirtualBox Host-Only uses 0A:00:27
+                # even when Windows names the interface "Ethernet 4"!)
+                virtual_mac_prefixes = (
+                    "0A:00:27", "08:00:27",
+                    "00:50:56", "00:0C:29", "00:05:69",
+                    "00:15:5D", "00:FF:",
+                )
+
+                def _is_wifi(name):
+                    lname = name.lower()
+                    return any(k in lname for k in ("wi-fi", "wifi", "wireless", "wlan"))
+
+                def _is_virtual_iface(name, mac):
+                    lname = name.lower()
+                    if any(k in lname for k in virtual_keywords):
+                        return True
+                    if any(mac.startswith(p) for p in virtual_mac_prefixes):
+                        return True
+                    return False
 
                 def _extract_mac(addrs):
                     for a in addrs:
@@ -633,26 +655,37 @@ class EDMMSAgent:
                                 return mac
                     return None
 
-                # 1. Prefer active physical Ethernet/LAN adapter MAC (required for Wake-on-LAN)
+                # 1. Best match: the interface owning active_ip (real internet/LAN gateway route)
+                #    if it is a physical Ethernet adapter (not Wi-Fi, not VirtualBox/VMware/VPN)
                 for iface, addrs in if_addrs.items():
-                    lname = iface.lower()
-                    if any(k in lname for k in virtual_keywords):
-                        continue
-                    if "wi-fi" in lname or "wifi" in lname or "wireless" in lname or "wlan" in lname:
+                    has_active_ip = any(
+                        a.family == socket.AF_INET and a.address == active_ip
+                        for a in addrs
+                    )
+                    if has_active_ip and not _is_wifi(iface):
+                        mac = _extract_mac(addrs)
+                        if mac and not _is_virtual_iface(iface, mac):
+                            return mac
+
+                # 2. Any other UP physical Ethernet adapter with a real IPv4 address
+                for iface, addrs in if_addrs.items():
+                    if _is_wifi(iface):
                         continue
                     stat = if_stats.get(iface)
                     if stat and not stat.isup:
                         continue
                     has_ipv4 = any(
-                        a.family == socket.AF_INET and a.address and not a.address.startswith("127.") and not a.address.startswith("169.254.")
+                        a.family == socket.AF_INET and a.address
+                        and not a.address.startswith("127.")
+                        and not a.address.startswith("169.254.")
                         for a in addrs
                     )
                     if has_ipv4:
                         mac = _extract_mac(addrs)
-                        if mac:
+                        if mac and not _is_virtual_iface(iface, mac):
                             return mac
 
-                # 2. Fallback: MAC of the interface owning the active IPv4 address
+                # 3. Fallback: interface owning active_ip (e.g., Wi-Fi)
                 for iface, addrs in if_addrs.items():
                     has_active_ip = any(
                         a.family == socket.AF_INET and a.address == active_ip
@@ -660,7 +693,7 @@ class EDMMSAgent:
                     )
                     if has_active_ip:
                         mac = _extract_mac(addrs)
-                        if mac:
+                        if mac and not _is_virtual_iface(iface, mac):
                             return mac
         except Exception:
             pass
@@ -1506,22 +1539,6 @@ class EDMMSAgent:
 
     def take_screenshot(self):
 
-        try:
-            import pyautogui
-        except Exception:
-            try:
-                subprocess.check_call([
-                    sys.executable,
-                    "-m",
-                    "pip",
-                    "install",
-                    "pyautogui"
-                ])
-                import pyautogui
-            except Exception as exc:
-                logging.warning("pyautogui unavailable: %s", exc)
-                pyautogui = None
-
         if platform.system() == "Linux":
             if not os.environ.get("DISPLAY"):
                 logging.warning("No display found")
@@ -1532,38 +1549,30 @@ class EDMMSAgent:
 
         filename = os.path.join(folder, "screen_" + str(int(time.time())) + ".jpg")
 
+        # 1. Primary: Pillow ImageGrab (built into pillow, fast, no pyautogui bloat needed)
         try:
-            if pyautogui is not None:
-                screenshot = pyautogui.screenshot()
-                screenshot = screenshot.resize((1600, 900))
-                screenshot.save(filename, "JPEG", quality=70, optimize=True)
-                return filename
+            from PIL import ImageGrab
+            try:
+                image = ImageGrab.grab(all_screens=True)
+            except TypeError:
+                image = ImageGrab.grab()
+            image = image.resize((1600, 900))
+            image.save(filename, "JPEG", quality=70, optimize=True)
+            return filename
+        except Exception as exc:
+            logging.warning("PIL ImageGrab screenshot failed: %s", exc)
+
+        # 2. Optional fallback: pyautogui if already installed (never pip-install at runtime)
+        try:
+            import pyautogui
+            screenshot = pyautogui.screenshot()
+            screenshot = screenshot.resize((1600, 900))
+            screenshot.save(filename, "JPEG", quality=70, optimize=True)
+            return filename
         except Exception as exc:
             logging.warning("pyautogui screenshot failed: %s", exc)
 
-        try:
-            from PIL import ImageGrab
-        except ImportError:
-            subprocess.check_call([
-                sys.executable,
-                "-m",
-                "pip",
-                "install",
-                "pillow"
-            ])
-            from PIL import ImageGrab
-
-        try:
-            image = ImageGrab.grab(all_screens=True)
-        except TypeError:
-            image = ImageGrab.grab()
-        except Exception as exc:
-            logging.warning("PIL ImageGrab screenshot failed: %s", exc)
-            return None
-
-        image = image.resize((1600, 900))
-        image.save(filename, "JPEG", quality=70, optimize=True)
-        return filename
+        return None
     # ======================================
     # ======================================
     # UPLOAD SCREENSHOT
