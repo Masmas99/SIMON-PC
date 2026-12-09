@@ -3,7 +3,7 @@
 return [
     'app_name' => env('EDMMS_APP_NAME', 'Sistem Informasi Monitoring PC'),
     'short_name' => env('EDMMS_SHORT_NAME', 'SIMON-PC'),
-    'version' => env('EDMMS_VERSION', '1.4.10'),
+    'version' => env('EDMMS_VERSION', '1.4.11'),
 
     'agent_master_key' => env('EDMMS_AGENT_MASTER_KEY', ''),
 

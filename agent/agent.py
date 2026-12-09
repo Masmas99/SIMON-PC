@@ -60,7 +60,7 @@ except ImportError:
 
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-AGENT_VERSION = "1.4.10"
+AGENT_VERSION = "1.4.11"
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0) if platform.system() == "Windows" else 0
 
 logging.basicConfig(
@@ -1547,7 +1547,18 @@ class EDMMSAgent:
         folder = os.path.join(BASE_DIR, "screenshots")
         os.makedirs(folder, exist_ok=True)
 
-        filename = os.path.join(folder, "screen_" + str(int(time.time())) + ".jpg")
+        ts = str(int(time.time()))
+
+        def _save_optimized(img):
+            resized = img.resize((1600, 900))
+            webp_path = os.path.join(folder, f"screen_{ts}.webp")
+            try:
+                resized.save(webp_path, "WEBP", quality=68, method=4)
+                return webp_path
+            except Exception:
+                jpg_path = os.path.join(folder, f"screen_{ts}.jpg")
+                resized.save(jpg_path, "JPEG", quality=70, optimize=True)
+                return jpg_path
 
         # 1. Primary: Pillow ImageGrab (built into pillow, fast, no pyautogui bloat needed)
         try:
@@ -1556,9 +1567,7 @@ class EDMMSAgent:
                 image = ImageGrab.grab(all_screens=True)
             except TypeError:
                 image = ImageGrab.grab()
-            image = image.resize((1600, 900))
-            image.save(filename, "JPEG", quality=70, optimize=True)
-            return filename
+            return _save_optimized(image)
         except Exception as exc:
             logging.warning("PIL ImageGrab screenshot failed: %s", exc)
 
@@ -1566,9 +1575,7 @@ class EDMMSAgent:
         try:
             import pyautogui
             screenshot = pyautogui.screenshot()
-            screenshot = screenshot.resize((1600, 900))
-            screenshot.save(filename, "JPEG", quality=70, optimize=True)
-            return filename
+            return _save_optimized(screenshot)
         except Exception as exc:
             logging.warning("pyautogui screenshot failed: %s", exc)
 
@@ -1595,24 +1602,12 @@ class EDMMSAgent:
                 return None
 
 
-            with open(
+            with open(file, "rb") as f:
+                encoded = base64.b64encode(f.read()).decode()
 
-                file,
-
-                "rb"
-
-            ) as f:
-
-                encoded = base64.b64encode(
-
-                    f.read()
-
-                ).decode()
-
-
+            mime_ext = "webp" if file.lower().endswith(".webp") else "jpeg"
             data = self.identity()
-
-            data["screenshot_base64"] = encoded
+            data["screenshot_base64"] = f"data:image/{mime_ext};base64,{encoded}"
 
 
             result = self.request(

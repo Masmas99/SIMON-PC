@@ -303,8 +303,19 @@ class AgentController extends Controller
         $base64 = preg_replace('/[^A-Za-z0-9+\/=]/', '', $base64) ?? $base64;
         $binary = base64_decode($base64, true);
 
-        if ($binary === false || strlen($binary) > $maxSize || @getimagesizefromstring($binary) === false) {
+        $imageInfo = $binary !== false && strlen($binary) <= $maxSize ? @getimagesizefromstring($binary) : false;
+        if ($binary === false || strlen($binary) > $maxSize || $imageInfo === false) {
             return $this->fail('Data screenshot tidak valid atau melebihi batas ukuran.', 400);
+        }
+
+        $detectedMime = strtolower((string) ($imageInfo['mime'] ?? ''));
+        $mimeToExt = [
+            'image/webp' => 'webp',
+            'image/png' => 'png',
+            'image/jpeg' => 'jpg',
+        ];
+        if (isset($mimeToExt[$detectedMime])) {
+            $extension = $mimeToExt[$detectedMime];
         }
 
         $uploadDir = (string) config('simonpc.screenshots.path');
