@@ -60,7 +60,7 @@ except ImportError:
 
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-AGENT_VERSION = "1.4.9"
+AGENT_VERSION = "1.4.10"
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0) if platform.system() == "Windows" else 0
 
 logging.basicConfig(
@@ -1856,72 +1856,32 @@ class EDMMSAgent:
 
             if command_type=="restart":
 
+                self.send_result(
+                    command.get("command_id"),
+                    "executed",
+                    "Perintah restart dijalankan.",
+                )
+
                 if platform.system()=="Windows":
-
-                    subprocess.run(
-
-                        [
-
-                            "shutdown",
-
-                            "/r",
-
-                            "/t",
-
-                            "0"
-
-                        ]
-
-                    )
-
+                    subprocess.run(["shutdown", "/r", "/t", "0"], creationflags=NO_WINDOW)
                 else:
-
-                    subprocess.run(
-
-                        [
-
-                            "systemctl",
-
-                            "reboot"
-
-                        ]
-
-                    )
+                    subprocess.run(["systemctl", "reboot"])
+                return
 
 
             elif command_type=="shutdown":
 
+                self.send_result(
+                    command.get("command_id"),
+                    "executed",
+                    "Perintah shutdown dijalankan.",
+                )
+
                 if platform.system()=="Windows":
-
-                    subprocess.run(
-
-                        [
-
-                            "shutdown",
-
-                            "/s",
-
-                            "/t",
-
-                            "0"
-
-                        ]
-
-                    )
-
+                    subprocess.run(["shutdown", "/s", "/t", "0"], creationflags=NO_WINDOW)
                 else:
-
-                    subprocess.run(
-
-                        [
-
-                            "systemctl",
-
-                            "poweroff"
-
-                        ]
-
-                    )
+                    subprocess.run(["systemctl", "poweroff"])
+                return
 
 
             elif command_type=="sleep":
@@ -1977,35 +1937,17 @@ class EDMMSAgent:
 
             elif command_type=="logoff":
 
+                self.send_result(
+                    command.get("command_id"),
+                    "executed",
+                    "Perintah logoff dijalankan.",
+                )
+
                 if platform.system()=="Windows":
-
-                    subprocess.run(
-
-                        [
-
-                            "shutdown",
-
-                            "/l"
-
-                        ]
-
-                    )
-
+                    subprocess.run(["shutdown", "/l"], creationflags=NO_WINDOW)
                 else:
-
-                    subprocess.run(
-
-                        [
-
-                            "gnome-session-quit",
-
-                            "--logout",
-
-                            "--no-prompt"
-
-                        ]
-
-                    )
+                    subprocess.run(["gnome-session-quit", "--logout", "--no-prompt"])
+                return
 
 
             elif command_type == "message":
