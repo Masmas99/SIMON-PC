@@ -75,6 +75,14 @@ class CommandAjaxController extends Controller
             return response()->json(['success' => false, 'message' => 'device_id dan command_type diperlukan.', 'data' => null], 400);
         }
 
+        if ($commandType === 'wake' && ! config('simonpc.features.wake_on_lan')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Fitur Wake-on-LAN (Nyalakan PC) sedang dinonaktifkan.',
+                'data' => null,
+            ], 403);
+        }
+
         // Broadcast ke semua device (atau semua device online)
         if ($rawDeviceId === 'all' || $rawDeviceId === 'all_online') {
             return $this->createBulk($rawDeviceId, $commandType, $payload);

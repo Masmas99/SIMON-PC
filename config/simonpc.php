@@ -31,4 +31,8 @@ return [
         'relative_dir' => 'screenshots',
         'max_size' => 5 * 1024 * 1024,
     ],
+
+    'features' => [
+        'wake_on_lan' => (bool) env('SIMONPC_WOL_ENABLED', false),
+    ],
 ];
