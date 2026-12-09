@@ -100,21 +100,11 @@ class CommandAjaxController extends Controller
                 ], 400);
             }
 
-            $targetSubnet = $this->ipv4SubnetPrefix($targetDevice->ip_address);
             $relayDevice = $this->findWolRelayDevice($targetDevice);
 
             if (! $relayDevice) {
-                if ($targetSubnet !== null) {
-                    $subnetLabel = rtrim($targetSubnet, '.') . '.x';
-
-                    return response()->json([
-                        'success' => false,
-                        'message' => "Tidak ada PC lain yang sedang Online di jaringan LAN yang sama ({$subnetLabel}) untuk meneruskan Wake-on-LAN ke {$targetDevice->hostname}. Nyalakan minimal 1 PC di subnet {$subnetLabel} sebagai relay.",
-                        'data' => null,
-                    ], 400);
-                }
-
-                // Fallback hanya jika IP target belum tercatat dan server berada di LAN lokal
+                // Jika tidak ada PC relay Online di subnet yang sama, kirim Magic Packet langsung dari server
+                // (berfungsi langsung jika server SIMON-PC berada di LAN sekolah yang sama)
                 if ($this->sendDirectWolPacket($mac, $targetDevice->ip_address)) {
                     $command = Command::create([
                         'device_id' => $targetDevice->id,
@@ -122,14 +112,14 @@ class CommandAjaxController extends Controller
                         'command_type' => 'wake',
                         'payload' => $mac,
                         'status' => 'executed',
-                        'result_message' => "Magic Packet WoL ({$mac}) dikirim langsung dari server lokal.",
+                        'result_message' => "Magic Packet WoL ({$mac}) dikirim langsung dari server.",
                         'sent_at' => now(),
                         'executed_at' => now(),
                     ]);
 
                     return response()->json([
                         'success' => true,
-                        'message' => "Magic Packet Wake-on-LAN ({$mac}) dikirim langsung dari server. Catatan: jika diakses dari Cloud VPS, tetap diperlukan minimal 1 PC Online di LAN yang sama sebagai relay.",
+                        'message' => "Perintah Nyalakan PC ({$targetDevice->hostname} / {$mac}) dikirim langsung dari server.",
                         'data' => [
                             'command_id' => $command->id,
                             'relay_device' => 'direct-server',
@@ -140,9 +130,9 @@ class CommandAjaxController extends Controller
 
                 return response()->json([
                     'success' => false,
-                    'message' => 'Tidak ada PC lain yang sedang Online di LAN untuk meneruskan paket Wake-on-LAN.',
+                    'message' => 'Gagal mengirim paket Wake-on-LAN dari server.',
                     'data' => null,
-                ], 400);
+                ], 500);
             }
 
             $command = Command::create([
@@ -278,14 +268,6 @@ class CommandAjaxController extends Controller
                 ->orderByDesc('last_seen_at')
                 ->get(['id', 'hostname', 'ip_address']);
 
-            if ($onlineRelays->isEmpty()) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Tidak ada PC Online di LAN untuk meneruskan paket Wake-on-LAN.',
-                    'data' => null,
-                ], 400);
-            }
-
             $offlineTargets = Device::where('is_active', true)
                 ->where('status', 'offline')
                 ->whereNotNull('mac_address')
@@ -302,7 +284,6 @@ class CommandAjaxController extends Controller
 
             $now = now();
             $rows = [];
-            $skipped = 0;
 
             foreach ($offlineTargets as $target) {
                 $subnet = $this->ipv4SubnetPrefix($target->ip_address);
@@ -310,37 +291,47 @@ class CommandAjaxController extends Controller
                     ? $onlineRelays->first(fn ($r) => $this->ipv4SubnetPrefix($r->ip_address) === $subnet)
                     : $onlineRelays->first();
 
-                if (! $matchedRelay) {
-                    $skipped++;
-                    continue;
+                if ($matchedRelay) {
+                    $rows[] = [
+                        'device_id' => $matchedRelay->id,
+                        'user_id' => $userId,
+                        'command_type' => 'wake',
+                        'payload' => $target->mac_address,
+                        'status' => 'pending',
+                        'result_message' => null,
+                        'sent_at' => null,
+                        'executed_at' => null,
+                        'created_at' => $now,
+                    ];
+                } elseif ($this->sendDirectWolPacket((string) $target->mac_address, $target->ip_address)) {
+                    $rows[] = [
+                        'device_id' => $target->id,
+                        'user_id' => $userId,
+                        'command_type' => 'wake',
+                        'payload' => $target->mac_address,
+                        'status' => 'executed',
+                        'result_message' => "Magic Packet WoL ({$target->mac_address}) dikirim langsung dari server.",
+                        'sent_at' => $now,
+                        'executed_at' => $now,
+                        'created_at' => $now,
+                    ];
                 }
-
-                $rows[] = [
-                    'device_id' => $matchedRelay->id,
-                    'user_id' => $userId,
-                    'command_type' => 'wake',
-                    'payload' => $target->mac_address,
-                    'status' => 'pending',
-                    'created_at' => $now,
-                ];
             }
 
             if (empty($rows)) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Tidak ada PC Online di subnet LAN yang sama dengan device offline target.',
+                    'message' => 'Gagal mengirim perintah Wake-on-LAN.',
                     'data' => null,
-                ], 400);
+                ], 500);
             }
 
             Command::insert($rows);
 
-            $skipNote = $skipped > 0 ? " ({$skipped} device dilewati karena tidak ada PC relay Online di subnet LAN yang sama)" : '';
-
             return response()->json([
                 'success' => true,
-                'message' => 'Perintah Wake-on-LAN dikirim untuk ' . count($rows) . ' device offline melalui relay di subnet yang sama' . $skipNote . '.',
-                'data' => ['count' => count($rows), 'skipped' => $skipped],
+                'message' => 'Perintah Nyalakan PC dikirim untuk ' . count($rows) . ' device offline.',
+                'data' => ['count' => count($rows)],
             ]);
         }
 
