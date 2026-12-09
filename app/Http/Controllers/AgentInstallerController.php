@@ -240,7 +240,8 @@ if (\$LASTEXITCODE -ne 0) {
     & \$PythonExe @PipArgs *>\$null
     if (\$LASTEXITCODE -ne 0) {
         # Fallback --user jika Python terpasang di C:\Program Files tanpa hak Admin
-        & \$PythonExe (@PipArgs + @('--user')) *>\$null
+        \$PipUserArgs = \$PipArgs + @('--user')
+        & \$PythonExe @PipUserArgs *>\$null
     }
     & \$PythonExe -c "import importlib.util, sys; missing = [m for m in ('psutil','PIL') if importlib.util.find_spec(m) is None]; sys.exit(1 if missing else 0)" *>\$null
     if (\$LASTEXITCODE -ne 0) {
