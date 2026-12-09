@@ -18,8 +18,8 @@
                 <div id="monitoringCards" class="monitoring-card-grid"></div>
                 <div id="monitoringEmptyState" class="text-center text-muted py-5 d-none">Memuat data...</div>
                 <div class="monitor-status-legend" aria-label="Keterangan status perangkat">
-                    <span class="monitor-legend-item"><span class="monitor-legend-dot is-online"></span> Hijau = Online</span>
-                    <span class="monitor-legend-item"><span class="monitor-legend-dot is-offline"></span> Merah = Offline</span>
+                    <span class="monitor-legend-item"><span class="monitor-legend-badge is-online">Online</span> Perangkat aktif</span>
+                    <span class="monitor-legend-item"><span class="monitor-legend-badge is-offline">Offline</span> Perangkat tidak aktif</span>
                 </div>
             </div>
         </div>

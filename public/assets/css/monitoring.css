@@ -439,43 +439,40 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.32rem;
-    padding: 0.16rem 0.52rem;
-    border-radius: 999px;
-    font-size: 0.66rem;
+    padding: 0.22rem 0.58rem;
+    border-radius: 6px;
+    font-size: 0.68rem;
     font-weight: 700;
-    line-height: 1.2;
+    line-height: 1.15;
     letter-spacing: 0.01em;
 }
 
 .monitor-device-status-note.is-online {
-    background: #dcfce7;
-    color: #15803d;
+    background: #198754;
+    color: #ffffff;
 }
 
 .monitor-device-status-note.is-offline {
-    background: #fee2e2;
-    color: #b91c1c;
+    background: #6c757d;
+    color: #ffffff;
 }
 
-.monitor-status-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
+.monitor-legend-badge {
     display: inline-block;
-    flex-shrink: 0;
+    padding: 0.16rem 0.48rem;
+    border-radius: 5px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: #ffffff;
+    line-height: 1.15;
 }
 
-.monitor-device-status-note.is-online .monitor-status-dot,
-.monitor-legend-dot.is-online {
-    background: #16a34a;
-    box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.18);
+.monitor-legend-badge.is-online {
+    background: #198754;
 }
 
-.monitor-device-status-note.is-offline .monitor-status-dot,
-.monitor-legend-dot.is-offline {
-    background: #dc2626;
-    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.16);
+.monitor-legend-badge.is-offline {
+    background: #6c757d;
 }
 
 .monitor-status-legend {

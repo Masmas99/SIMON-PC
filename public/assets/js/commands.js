@@ -263,6 +263,13 @@
                     .then((resData) => {
                         loadCommands();
                         form.reset();
+                        const deviceEl = document.getElementById('commandDevice');
+                        if (deviceEl) {
+                            deviceEl.value = '';
+                            if (typeof window.jQuery !== 'undefined' && window.jQuery(deviceEl).hasClass('select2-hidden-accessible')) {
+                                window.jQuery(deviceEl).val('').trigger('change');
+                            }
+                        }
                         const countMsg = resData && resData.count
                             ? `Perintah berhasil dikirim ke ${resData.count} device.`
                             : 'Perintah berhasil dikirim ke device.';
