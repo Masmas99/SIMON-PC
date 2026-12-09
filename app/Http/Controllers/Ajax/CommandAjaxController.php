@@ -104,8 +104,8 @@ class CommandAjaxController extends Controller
 
             if (! $relayDevice) {
                 // Jika tidak ada PC relay Online di subnet yang sama, kirim Magic Packet langsung dari server
-                // (berfungsi langsung jika server SIMON-PC berada di LAN sekolah yang sama)
-                if ($this->sendDirectWolPacket($mac, $targetDevice->ip_address)) {
+                // (mendukung LAN lokal maupun Wake-on-WAN via Public IP + Port Forward UDP 9 di router sekolah)
+                if ($this->sendDirectWolPacket($mac, $targetDevice->ip_address, $targetDevice->public_ip)) {
                     $command = Command::create([
                         'device_id' => $targetDevice->id,
                         'user_id' => Auth::id(),
@@ -272,7 +272,7 @@ class CommandAjaxController extends Controller
                 ->where('status', 'offline')
                 ->whereNotNull('mac_address')
                 ->where('mac_address', '!=', '')
-                ->get(['id', 'hostname', 'ip_address', 'mac_address']);
+                ->get(['id', 'hostname', 'ip_address', 'public_ip', 'mac_address']);
 
             if ($offlineTargets->isEmpty()) {
                 return response()->json([
@@ -303,7 +303,7 @@ class CommandAjaxController extends Controller
                         'executed_at' => null,
                         'created_at' => $now,
                     ];
-                } elseif ($this->sendDirectWolPacket((string) $target->mac_address, $target->ip_address)) {
+                } elseif ($this->sendDirectWolPacket((string) $target->mac_address, $target->ip_address, $target->public_ip)) {
                     $rows[] = [
                         'device_id' => $target->id,
                         'user_id' => $userId,
@@ -400,7 +400,7 @@ class CommandAjaxController extends Controller
         return $query->orderByDesc('last_seen_at')->first();
     }
 
-    private function sendDirectWolPacket(string $macAddress, ?string $targetIp = null): bool
+    private function sendDirectWolPacket(string $macAddress, ?string $targetIp = null, ?string $publicIp = null): bool
     {
         $cleaned = preg_replace('/[^0-9A-Fa-f]/', '', $macAddress) ?? '';
         if (strlen($cleaned) !== 12) {
@@ -420,6 +420,12 @@ class CommandAjaxController extends Controller
             if (count($parts) === 4 && $parts[0] !== '127') {
                 $broadcastTargets[] = "{$parts[0]}.{$parts[1]}.{$parts[2]}.255";
             }
+        }
+
+        // Support Wake-on-WAN: send UDP port 9/7 Magic Packet to the device's Public IP
+        // (works from Cloud VPS when school router/MikroTik forwards UDP 9 -> LAN broadcast)
+        if ($publicIp && filter_var($publicIp, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 | FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+            $broadcastTargets[] = trim($publicIp);
         }
 
         $sent = false;
